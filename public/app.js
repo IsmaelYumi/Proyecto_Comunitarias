@@ -650,7 +650,7 @@ function updateStats() {
   updateTelemetryVisuals(latest);
 }
 
-// ── Telemetría Dinámica Visual (Semana 2 — Preparación UI/UX) ──
+// ── Telemetría Dinámica Visual (Semana 3 — Tanque SVG, Litros/m³ & Extractor) ──
 
 function updateTelemetryVisuals(latest) {
   if (!latest) return;
@@ -661,26 +661,39 @@ function updateTelemetryVisuals(latest) {
   const temp = Number(latest.temperatura ?? 0);
   const extractor = Number(latest.estadoExtractor ?? 0);
 
-  // 1. Tanque vertical dinámico (asumiendo escala normalizada de 0-100 cm para 5000 Litros)
+  // 1. Tanque vertical dinámico SVG (Capacidad nominal calibrada: 100 cm = 5,000 Litros = 5.0 m³)
   const maxAltura = 100;
   const percent = Math.min(100, Math.max(0, Math.round((altura / maxAltura) * 100)));
-  const liquidEl = document.getElementById('tank-liquid');
+  const litros = Math.round((percent / 100) * 5000);
+  const m3 = ((percent / 100) * 5.0).toFixed(2);
+  const disponibleL = Math.max(0, 5000 - litros);
+  const autonomiaH = litros > 0 ? (litros / 220).toFixed(1) : '0.0'; // consumo comunitario promedio ~220 L/h
+
+  const waterWrapper = document.getElementById('tank-water-wrapper');
+  const levelCursor = document.getElementById('tank-level-cursor');
   const percentEl = document.getElementById('tank-percent-value');
-  const volumeEl = document.getElementById('tank-volume-value');
-  const heightEl = document.getElementById('tank-height-value');
+  const volLitrosEl = document.getElementById('tank-vol-litros');
+  const volM3El = document.getElementById('tank-vol-m3');
+  const heightValEl = document.getElementById('tank-height-val');
+  const remainingValEl = document.getElementById('tank-remaining-val');
+  const autonomyValEl = document.getElementById('tank-autonomy-val');
   const tankPill = document.getElementById('tank-status-pill');
 
-  if (liquidEl) liquidEl.style.height = `${percent}%`;
-  if (percentEl) percentEl.textContent = `${percent}%`;
-  if (volumeEl) volumeEl.textContent = `${Math.round((percent / 100) * 5000).toLocaleString('es-MX')} L`;
-  if (heightEl) heightEl.textContent = `${altura.toFixed(1)} cm`;
+  if (waterWrapper) waterWrapper.style.height = `${percent}%`;
+  if (levelCursor) levelCursor.style.bottom = `${percent}%`;
+  if (percentEl) percentEl.textContent = `${percent} %`;
+  if (volLitrosEl) volLitrosEl.textContent = `${litros.toLocaleString('es-MX')} L`;
+  if (volM3El) volM3El.textContent = `${m3} m³`;
+  if (heightValEl) heightValEl.textContent = `${altura.toFixed(1)} cm / ${maxAltura} cm`;
+  if (remainingValEl) remainingValEl.textContent = `${disponibleL.toLocaleString('es-MX')} L`;
+  if (autonomyValEl) autonomyValEl.textContent = `~${autonomiaH} h`;
 
   if (tankPill) {
     if (percent < 25) {
       tankPill.textContent = 'Nivel Crítico';
       tankPill.className = 'card-status-pill card-status-pill--danger';
     } else if (percent < 50) {
-      tankPill.textContent = 'Nivel Bajo';
+      tankPill.textContent = 'Reserva Moderada';
       tankPill.className = 'card-status-pill card-status-pill--warn';
     } else {
       tankPill.textContent = 'Nivel Óptimo';
@@ -734,29 +747,51 @@ function updateTelemetryVisuals(latest) {
     }
   }
 
-  // 4. Extractor y Sensor de Temperatura
-  const fanSvg = document.getElementById('extractor-fan-svg');
+  // 4. Extractor Interactivo, Termostato y Sensor de Temperatura (Semana 3)
   const fanFrame = document.getElementById('extractor-turbine-frame');
+  const fanRotor = document.getElementById('fan-rotor-blades');
+  const ledPulse = document.getElementById('extractor-led-pulse');
+  const airflowInd = document.getElementById('airflow-indicator');
   const extractorText = document.getElementById('extractor-state-text');
   const extractorPill = document.getElementById('extractor-status-pill');
   const extractorTemp = document.getElementById('extractor-temp-val');
+  const tempProgressFill = document.getElementById('temp-progress-fill');
+  const extractorHint = document.getElementById('extractor-hint');
 
   if (extractorTemp) extractorTemp.textContent = `${temp.toFixed(1)} °C`;
 
+  // Barra de progreso de temperatura ambiental (0 a 45 °C)
+  if (tempProgressFill) {
+    const tempPct = Math.min(100, Math.max(0, Math.round((temp / 45) * 100)));
+    tempProgressFill.style.width = `${tempPct}%`;
+  }
+
+  if (extractorHint) {
+    if (temp >= 28.0) {
+      extractorHint.innerHTML = '<span style="color:var(--accent-danger);font-weight:700;">⚠️ Umbral superado (&gt; 28.0 °C)</span>: Ventilación forzada activa.';
+    } else {
+      extractorHint.innerHTML = 'Umbral: Dispara automáticamente a partir de <strong>28.0 °C</strong>';
+    }
+  }
+
   if (extractor === 1) {
-    if (fanSvg) fanSvg.classList.add('fan-spinning');
     if (fanFrame) fanFrame.classList.add('fan-active');
-    if (extractorText) extractorText.innerHTML = 'Extractor: <span style="color:var(--accent-success);font-weight:700;">ENCENDIDO</span>';
+    if (fanRotor) fanRotor.classList.add('fan-spinning-fast');
+    if (ledPulse) ledPulse.classList.add('led-pulse-active');
+    if (airflowInd) airflowInd.classList.add('airflow-active');
+    if (extractorText) extractorText.innerHTML = 'Extractor: <span class="badge-online">ACTIVO — EXTRACCIÓN</span>';
     if (extractorPill) {
-      extractorPill.textContent = 'Ventilación Activa';
+      extractorPill.textContent = 'Activo (Forzado)';
       extractorPill.className = 'card-status-pill card-status-pill--safe';
     }
   } else {
-    if (fanSvg) fanSvg.classList.remove('fan-spinning');
     if (fanFrame) fanFrame.classList.remove('fan-active');
-    if (extractorText) extractorText.innerHTML = 'Extractor: <span style="color:var(--text-muted);font-weight:600;">APAGADO</span>';
+    if (fanRotor) fanRotor.classList.remove('fan-spinning-fast');
+    if (ledPulse) ledPulse.classList.remove('led-pulse-active');
+    if (airflowInd) airflowInd.classList.remove('airflow-active');
+    if (extractorText) extractorText.innerHTML = 'Extractor: <span style="color:var(--text-muted);font-weight:600;">APAGADO (En reposo)</span>';
     if (extractorPill) {
-      extractorPill.textContent = 'Inactivo';
+      extractorPill.textContent = 'En Espera';
       extractorPill.className = 'card-status-pill';
     }
   }

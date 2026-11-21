@@ -214,39 +214,84 @@
                 </div>
 
                 <div class="telemetry-grid">
-                    <!-- Contenedor Tanque Vertical Dinámico -->
+                    <!-- Contenedor Tanque Vertical Dinámico SVG (Semana 3) -->
                     <div class="telemetry-card telemetry-card--tank">
                         <div class="card-top">
-                            <span class="card-caption">Tanque de Almacenamiento Principal</span>
+                            <div class="card-title-group">
+                                <span class="card-caption">Tanque de Agua Vertical</span>
+                                <span class="card-subcaption">Reserva Comunitaria</span>
+                            </div>
                             <span class="card-status-pill card-status-pill--optimal" id="tank-status-pill">Nivel Óptimo</span>
                         </div>
                         <div class="tank-container">
+                            <!-- Escala graduada con marcas de cota -->
                             <div class="tank-scale">
-                                <span>100%</span>
-                                <span>75%</span>
-                                <span>50%</span>
-                                <span>25%</span>
-                                <span>0%</span>
+                                <span class="scale-mark scale-mark--100">100%<i></i></span>
+                                <span class="scale-mark scale-mark--75">75%<i></i></span>
+                                <span class="scale-mark scale-mark--50">50%<i></i></span>
+                                <span class="scale-mark scale-mark--25">25%<i></i></span>
+                                <span class="scale-mark scale-mark--0">0%<i></i></span>
                             </div>
-                            <div class="tank-cylinder">
-                                <div class="tank-liquid" id="tank-liquid" style="height: 0%;">
-                                    <div class="liquid-wave"></div>
+                            <!-- Cilindro de alta definición con ondas SVG multicapa -->
+                            <div class="tank-cylinder" id="tank-cylinder">
+                                <div class="tank-glass-glare"></div>
+                                <div class="tank-water-wrapper" id="tank-water-wrapper" style="height: 0%;">
+                                    <svg class="tank-svg-waves" viewBox="0 0 120 28" preserveAspectRatio="none">
+                                        <defs>
+                                            <linearGradient id="wave-grad-front" x1="0" y1="0" x2="0" y2="1">
+                                                <stop offset="0%" stop-color="#38bdf8" stop-opacity="0.95"/>
+                                                <stop offset="100%" stop-color="#0284c7" stop-opacity="1"/>
+                                            </linearGradient>
+                                            <linearGradient id="wave-grad-back" x1="0" y1="0" x2="0" y2="1">
+                                                <stop offset="0%" stop-color="#bae6fd" stop-opacity="0.6"/>
+                                                <stop offset="100%" stop-color="#0369a1" stop-opacity="0.75"/>
+                                            </linearGradient>
+                                        </defs>
+                                        <path class="wave-back" fill="url(#wave-grad-back)" d="M0,14 C20,6 40,22 60,14 C80,6 100,22 120,14 L120,28 L0,28 Z" />
+                                        <path class="wave-front" fill="url(#wave-grad-front)" d="M0,14 C30,22 50,6 70,14 C90,22 110,6 120,14 L120,28 L0,28 Z" />
+                                    </svg>
+                                    <div class="tank-water-body">
+                                        <div class="water-bubble b1"></div>
+                                        <div class="water-bubble b2"></div>
+                                        <div class="water-bubble b3"></div>
+                                    </div>
                                 </div>
+                                <div class="tank-level-cursor" id="tank-level-cursor" style="bottom: 0%;"></div>
                             </div>
+                            <!-- Métricas de volumen en Litros y Metros Cúbicos (Semana 3) -->
                             <div class="tank-stats">
-                                <div class="tank-stat-row">
-                                    <span class="stat-name">Nivel Llenado</span>
-                                    <span class="stat-highlight" id="tank-percent-value">-- %</span>
+                                <div class="tank-metric-hero">
+                                    <span class="metric-hero-val" id="tank-percent-value">-- %</span>
+                                    <span class="metric-hero-label">Capacidad Actual</span>
                                 </div>
-                                <div class="tank-stat-row">
-                                    <span class="stat-name">Volumen Est.</span>
-                                    <span class="stat-data" id="tank-volume-value">-- L</span>
+                                <div class="tank-volume-badge-row">
+                                    <div class="volume-badge volume-badge--litros">
+                                        <span class="badge-lbl">Litros (L)</span>
+                                        <strong id="tank-vol-litros">-- L</strong>
+                                    </div>
+                                    <div class="volume-badge volume-badge--m3">
+                                        <span class="badge-lbl">Volumen (m³)</span>
+                                        <strong id="tank-vol-m3">-- m³</strong>
+                                    </div>
                                 </div>
-                                <div class="tank-stat-row">
-                                    <span class="stat-name">Altura Medida</span>
-                                    <span class="stat-data" id="tank-height-value">-- cm</span>
+                                <div class="tank-details-grid">
+                                    <div class="detail-cell">
+                                        <span class="detail-name">Columna de Agua:</span>
+                                        <strong class="detail-val" id="tank-height-val">-- cm</strong>
+                                    </div>
+                                    <div class="detail-cell">
+                                        <span class="detail-name">Capacidad Total:</span>
+                                        <strong class="detail-val">5,000 L (5.0 m³)</strong>
+                                    </div>
+                                    <div class="detail-cell">
+                                        <span class="detail-name">Autonomía Est.:</span>
+                                        <strong class="detail-val" id="tank-autonomy-val">-- h</strong>
+                                    </div>
+                                    <div class="detail-cell">
+                                        <span class="detail-name">Disponible:</span>
+                                        <strong class="detail-val" id="tank-remaining-val">-- L</strong>
+                                    </div>
                                 </div>
-                                <div class="tank-stat-footer">Capacidad nominal: 5,000 Litros</div>
                             </div>
                         </div>
                     </div>
@@ -302,22 +347,38 @@
                         </div>
                     </div>
 
-                    <!-- Contenedor Extractor y Ambiente -->
+                    <!-- Contenedor Extractor y Ambiente Dinámico (Semana 3) -->
                     <div class="telemetry-card telemetry-card--extractor">
                         <div class="card-top">
-                            <span class="card-caption">Ventilación de Caseta</span>
+                            <div class="card-title-group">
+                                <span class="card-caption">Ventilación Forzada de Caseta</span>
+                                <span class="card-subcaption">Termostato Automático</span>
+                            </div>
                             <span class="card-status-pill" id="extractor-status-pill">En Espera</span>
                         </div>
                         <div class="extractor-box">
                             <div class="extractor-turbine-frame" id="extractor-turbine-frame">
-                                <svg class="extractor-fan-icon" id="extractor-fan-svg" viewBox="0 0 24 24" width="64" height="64" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round">
-                                    <circle cx="12" cy="12" r="10"/>
-                                    <path d="M12 12c1.5-2.5 4-2.5 5 0s-1 4.5-2.5 4.5"/>
-                                    <path d="M12 12c-2.5-1.5-2.5-4 0-5s4.5 1 4.5 2.5"/>
-                                    <path d="M12 12c-1.5 2.5-4 2.5-5 0s1-4.5 2.5-4.5"/>
-                                    <path d="M12 12c2.5 1.5 2.5 4 0 5s-4.5-1-4.5-2.5"/>
-                                    <circle cx="12" cy="12" r="2.5" fill="currentColor"/>
+                                <div class="extractor-led-pulse" id="extractor-led-pulse"></div>
+                                <svg class="extractor-fan-icon" id="extractor-fan-svg" viewBox="0 0 100 100" width="76" height="76">
+                                    <circle cx="50" cy="50" r="46" fill="none" stroke="currentColor" stroke-width="2.5" stroke-dasharray="4 2" opacity="0.35"/>
+                                    <g id="fan-rotor-blades" class="fan-rotor-group">
+                                        <!-- Aspa 1 -->
+                                        <path d="M50,50 C44,30 34,16 48,8 C57,16 55,30 50,50 Z" fill="currentColor"/>
+                                        <!-- Aspa 2 -->
+                                        <path d="M50,50 C70,44 84,34 92,48 C84,57 70,55 50,50 Z" fill="currentColor"/>
+                                        <!-- Aspa 3 -->
+                                        <path d="M50,50 C56,70 66,84 52,92 C43,84 45,70 50,50 Z" fill="currentColor"/>
+                                        <!-- Aspa 4 -->
+                                        <path d="M50,50 C30,56 16,66 8,52 C16,43 30,45 50,50 Z" fill="currentColor"/>
+                                        <!-- Núcleo central -->
+                                        <circle cx="50" cy="50" r="11" fill="#1e293b"/>
+                                        <circle cx="50" cy="50" r="4.5" fill="#38bdf8"/>
+                                    </g>
                                 </svg>
+                                <!-- Flechas de flujo de extracción -->
+                                <div class="airflow-indicator" id="airflow-indicator">
+                                    <span></span><span></span><span></span>
+                                </div>
                             </div>
                             <div class="extractor-details">
                                 <div class="extractor-state-text" id="extractor-state-text">Extractor: APAGADO</div>
@@ -325,7 +386,10 @@
                                     <span>Temp. Cabina:</span>
                                     <strong id="extractor-temp-val">-- °C</strong>
                                 </div>
-                                <div class="extractor-hint">Auto-termostato: &gt; 28°C</div>
+                                <div class="temp-progress-bar">
+                                    <div class="temp-progress-fill" id="temp-progress-fill" style="width: 40%;"></div>
+                                </div>
+                                <div class="extractor-hint" id="extractor-hint">Umbral: Dispara automáticamente a partir de <strong>28.0 °C</strong></div>
                             </div>
                         </div>
                     </div>

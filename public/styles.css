@@ -1123,102 +1123,287 @@ td:nth-child(3) {
   color: var(--accent-danger);
 }
 
-/* ── Tanque Vertical Dinámico ── */
+/* ==========================================================
+   Semana 3 — Telemetría Visual Avanzada (Tanque SVG, Litros/m³ & Extractor)
+   ========================================================== */
+
+.card-title-group {
+  display: flex;
+  flex-direction: column;
+}
+
+.card-subcaption {
+  font-size: 0.72rem;
+  color: var(--text-muted);
+  font-weight: 500;
+  margin-top: 1px;
+}
+
+/* ── Tanque Vertical Dinámico SVG ── */
 .tank-container {
   display: flex;
   align-items: center;
-  gap: 12px;
-  padding: 8px 0;
+  gap: 14px;
+  padding: 6px 0;
 }
 
 .tank-scale {
   display: flex;
   flex-direction: column;
   justify-content: space-between;
-  height: 140px;
+  height: 160px;
   font-size: 0.68rem;
-  font-weight: 600;
+  font-weight: 700;
   color: var(--text-muted);
   text-align: right;
-  min-width: 28px;
+  min-width: 32px;
   user-select: none;
 }
 
+.scale-mark {
+  display: flex;
+  align-items: center;
+  justify-content: flex-end;
+  gap: 4px;
+}
+
+.scale-mark i {
+  display: inline-block;
+  width: 6px;
+  height: 1.5px;
+  background-color: #94a3b8;
+  border-radius: 1px;
+}
+
+.scale-mark--100 { color: #0284c7; }
+.scale-mark--75 { color: #0369a1; }
+.scale-mark--50 { color: #d97706; }
+.scale-mark--25 { color: #dc2626; }
+.scale-mark--0 { color: #64748b; }
+
 .tank-cylinder {
-  width: 60px;
-  height: 140px;
-  background: #eef3f8;
-  border: 2px solid #b3c9dc;
-  border-radius: 12px;
+  width: 74px;
+  height: 160px;
+  background: #f1f5f9;
+  border: 2.5px solid #93c5fd;
+  border-radius: 14px;
   position: relative;
   overflow: hidden;
-  box-shadow: inset 0 2px 6px rgba(0, 0, 0, 0.08);
+  box-shadow: inset 0 2px 8px rgba(0, 0, 0, 0.12), 0 2px 5px rgba(2, 132, 199, 0.15);
   display: flex;
   flex-direction: column;
   justify-content: flex-end;
 }
 
-.tank-liquid {
-  width: 100%;
-  background: linear-gradient(180deg, #38bdf8 0%, #0284c7 50%, #0369a1 100%);
-  transition: height 0.6s cubic-bezier(0.4, 0, 0.2, 1);
-  position: relative;
-  min-height: 2px;
+.tank-glass-glare {
+  position: absolute;
+  top: 0;
+  left: 6px;
+  width: 8px;
+  height: 100%;
+  background: linear-gradient(90deg, rgba(255, 255, 255, 0.5) 0%, rgba(255, 255, 255, 0.05) 100%);
+  border-radius: 4px;
+  pointer-events: none;
+  z-index: 5;
 }
 
-.liquid-wave {
+.tank-water-wrapper {
   position: absolute;
-  top: -6px;
+  bottom: 0;
+  left: 0;
+  width: 100%;
+  transition: height 0.8s cubic-bezier(0.34, 1.2, 0.64, 1);
+  display: flex;
+  flex-direction: column;
+  min-height: 4px;
+}
+
+.tank-svg-waves {
+  position: absolute;
+  top: -14px;
   left: 0;
   width: 200%;
-  height: 8px;
-  background: radial-gradient(circle at 50% 100%, transparent 4px, #38bdf8 5px);
-  background-size: 16px 8px;
-  animation: wave-motion 3s linear infinite;
-  opacity: 0.8;
+  height: 20px;
+  overflow: visible;
+  z-index: 2;
+  pointer-events: none;
 }
 
-@keyframes wave-motion {
-  from { transform: translateX(0); }
-  to { transform: translateX(-50%); }
+.wave-front {
+  animation: wave-motion-front 2.6s linear infinite;
 }
 
+.wave-back {
+  animation: wave-motion-back 3.8s linear infinite;
+}
+
+@keyframes wave-motion-front {
+  0% { transform: translateX(0); }
+  100% { transform: translateX(-50%); }
+}
+
+@keyframes wave-motion-back {
+  0% { transform: translateX(-50%); }
+  100% { transform: translateX(0); }
+}
+
+.tank-water-body {
+  width: 100%;
+  height: 100%;
+  background: linear-gradient(180deg, #0284c7 0%, #0369a1 60%, #075985 100%);
+  position: relative;
+  overflow: hidden;
+}
+
+/* Microburbujas fluidas ascendentes */
+.water-bubble {
+  position: absolute;
+  background: rgba(255, 255, 255, 0.6);
+  border-radius: 50%;
+  pointer-events: none;
+}
+
+.water-bubble.b1 {
+  width: 4px;
+  height: 4px;
+  left: 25%;
+  bottom: 0;
+  animation: bubble-rise 2.8s ease-in infinite;
+}
+
+.water-bubble.b2 {
+  width: 6px;
+  height: 6px;
+  left: 65%;
+  bottom: -4px;
+  animation: bubble-rise 3.4s ease-in 1.2s infinite;
+}
+
+.water-bubble.b3 {
+  width: 3px;
+  height: 3px;
+  left: 45%;
+  bottom: -2px;
+  animation: bubble-rise 2.4s ease-in 0.6s infinite;
+}
+
+@keyframes bubble-rise {
+  0% {
+    transform: translateY(0) scale(0.6);
+    opacity: 0;
+  }
+  30% {
+    opacity: 0.8;
+  }
+  90% {
+    opacity: 0.6;
+  }
+  100% {
+    transform: translateY(-90px) scale(1.2);
+    opacity: 0;
+  }
+}
+
+.tank-level-cursor {
+  position: absolute;
+  left: 0;
+  width: 100%;
+  height: 2px;
+  background: rgba(255, 255, 255, 0.8);
+  box-shadow: 0 0 4px #38bdf8;
+  pointer-events: none;
+  z-index: 4;
+  transition: bottom 0.8s cubic-bezier(0.34, 1.2, 0.64, 1);
+}
+
+/* ── Panel de Métricas de Volumen (Litros & Metros Cúbicos) ── */
 .tank-stats {
   flex: 1;
   display: flex;
   flex-direction: column;
-  gap: 6px;
+  gap: 8px;
 }
 
-.tank-stat-row {
+.tank-metric-hero {
   display: flex;
-  justify-content: space-between;
   align-items: baseline;
-  border-bottom: 1px dashed var(--border);
-  padding-bottom: 3px;
+  justify-content: space-between;
+  border-bottom: 1.5px solid var(--border);
+  padding-bottom: 4px;
 }
 
-.stat-name {
-  font-size: 0.78rem;
-  color: var(--text-muted);
-}
-
-.stat-highlight {
-  font-size: 1.15rem;
+.metric-hero-val {
+  font-size: 1.65rem;
   font-weight: 800;
   color: var(--accent-nivel);
+  letter-spacing: -0.5px;
 }
 
-.stat-data {
-  font-size: 0.9rem;
+.metric-hero-label {
+  font-size: 0.75rem;
+  font-weight: 600;
+  color: var(--text-muted);
+}
+
+.tank-volume-badge-row {
+  display: grid;
+  grid-template-columns: repeat(2, 1fr);
+  gap: 8px;
+}
+
+.volume-badge {
+  background: var(--surface-hover);
+  border: 1px solid var(--border);
+  border-radius: var(--radius-md);
+  padding: 6px 8px;
+  display: flex;
+  flex-direction: column;
+}
+
+.volume-badge--litros {
+  border-left: 3.5px solid var(--accent-nivel);
+}
+
+.volume-badge--m3 {
+  border-left: 3.5px solid var(--accent-caudal);
+}
+
+.volume-badge .badge-lbl {
+  font-size: 0.68rem;
+  color: var(--text-muted);
+  font-weight: 600;
+  text-transform: uppercase;
+}
+
+.volume-badge strong {
+  font-size: 0.96rem;
+  color: var(--text-primary);
+  margin-top: 1px;
+}
+
+.tank-details-grid {
+  display: grid;
+  grid-template-columns: repeat(2, 1fr);
+  gap: 4px 8px;
+  background: var(--bg-secondary);
+  border-radius: var(--radius-sm);
+  padding: 6px 8px;
+}
+
+.detail-cell {
+  display: flex;
+  flex-direction: column;
+}
+
+.detail-name {
+  font-size: 0.68rem;
+  color: var(--text-muted);
+}
+
+.detail-val {
+  font-size: 0.78rem;
   font-weight: 700;
   color: var(--text-primary);
-}
-
-.tank-stat-footer {
-  font-size: 0.7rem;
-  color: var(--text-muted);
-  margin-top: 4px;
 }
 
 /* ── Manómetros Radiales (Gauges) ── */
@@ -1336,19 +1521,19 @@ td:nth-child(3) {
 .legend-dot--warn { background: #eab308; }
 .legend-dot--danger { background: var(--accent-danger); }
 
-/* ── Módulo de Extractor y Ventilación ── */
+/* ── Módulo Interactivo de Extractor & Termostato (Semana 3) ── */
 .extractor-box {
   display: flex;
   align-items: center;
   gap: 16px;
-  padding: 10px 0;
+  padding: 8px 0;
 }
 
 .extractor-turbine-frame {
-  width: 80px;
-  height: 80px;
+  width: 86px;
+  height: 86px;
   background: #f8fafc;
-  border: 2px solid #cbd5e1;
+  border: 2.5px solid #cbd5e1;
   border-radius: 50%;
   display: flex;
   align-items: center;
@@ -1361,24 +1546,89 @@ td:nth-child(3) {
 .extractor-turbine-frame.fan-active {
   border-color: var(--accent-success);
   color: var(--accent-success);
-  background: var(--accent-success-soft);
-  box-shadow: 0 0 12px rgba(39, 174, 96, 0.3);
+  background: #f0fdf4;
 }
 
-.extractor-fan-icon.fan-spinning {
-  animation: fan-spin 0.8s linear infinite;
+.extractor-led-pulse {
+  position: absolute;
+  top: -4px;
+  left: -4px;
+  right: -4px;
+  bottom: -4px;
+  border-radius: 50%;
+  border: 2px solid transparent;
+  pointer-events: none;
 }
 
-@keyframes fan-spin {
+.extractor-led-pulse.led-pulse-active {
+  border-color: var(--accent-success);
+  animation: ring-pulse-glow 1.6s cubic-bezier(0.4, 0, 0.6, 1) infinite;
+}
+
+@keyframes ring-pulse-glow {
+  0% {
+    box-shadow: 0 0 0 0 rgba(34, 197, 94, 0.6);
+    transform: scale(0.98);
+  }
+  70% {
+    box-shadow: 0 0 0 10px rgba(34, 197, 94, 0);
+    transform: scale(1.02);
+  }
+  100% {
+    box-shadow: 0 0 0 0 rgba(34, 197, 94, 0);
+    transform: scale(0.98);
+  }
+}
+
+.fan-rotor-group {
+  transform-origin: 50px 50px;
+  transition: transform 0.5s ease;
+}
+
+.fan-rotor-group.fan-spinning-fast {
+  animation: rotor-spin 0.38s linear infinite;
+}
+
+@keyframes rotor-spin {
   from { transform: rotate(0deg); }
   to { transform: rotate(360deg); }
+}
+
+/* Indicador de flujo de aire */
+.airflow-indicator {
+  position: absolute;
+  bottom: -10px;
+  display: flex;
+  gap: 3px;
+  opacity: 0;
+  transition: opacity var(--transition);
+}
+
+.airflow-indicator.airflow-active {
+  opacity: 1;
+}
+
+.airflow-indicator span {
+  width: 4px;
+  height: 4px;
+  background: var(--accent-success);
+  border-radius: 50%;
+  animation: airflow-dot 1s ease-in-out infinite;
+}
+
+.airflow-indicator span:nth-child(2) { animation-delay: 0.2s; }
+.airflow-indicator span:nth-child(3) { animation-delay: 0.4s; }
+
+@keyframes airflow-dot {
+  0%, 100% { opacity: 0.2; transform: translateY(0); }
+  50% { opacity: 1; transform: translateY(3px); }
 }
 
 .extractor-details {
   flex: 1;
   display: flex;
   flex-direction: column;
-  gap: 4px;
+  gap: 5px;
 }
 
 .extractor-state-text {
@@ -1387,20 +1637,42 @@ td:nth-child(3) {
   color: var(--text-primary);
 }
 
+.badge-online {
+  color: var(--accent-success);
+  font-weight: 800;
+}
+
 .extractor-temp-reading {
-  font-size: 0.8rem;
+  font-size: 0.82rem;
   color: var(--text-muted);
   display: flex;
   align-items: center;
-  gap: 4px;
+  gap: 6px;
 }
 
 .extractor-temp-reading strong {
   color: var(--accent-temp);
+  font-size: 0.9rem;
+}
+
+.temp-progress-bar {
+  width: 100%;
+  height: 6px;
+  background: #e2e8f0;
+  border-radius: var(--radius-full);
+  overflow: hidden;
+  margin: 2px 0;
+}
+
+.temp-progress-fill {
+  height: 100%;
+  background: linear-gradient(90deg, #38bdf8 0%, #eab308 60%, #ef4444 100%);
+  border-radius: var(--radius-full);
+  transition: width 0.6s var(--ease);
 }
 
 .extractor-hint {
-  font-size: 0.7rem;
+  font-size: 0.72rem;
   color: var(--text-muted);
-  margin-top: 2px;
+  line-height: 1.3;
 }
