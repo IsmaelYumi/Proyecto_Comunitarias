@@ -195,6 +195,143 @@
                 </div>
             </div>
 
+            <!-- ═══════════ Panel de Telemetría Dinámica (Semana 2 - UI/UX) ═══════════ -->
+            <section class="telemetry-section">
+                <div class="telemetry-header">
+                    <div>
+                        <h2 class="telemetry-title">
+                            <svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+                                <circle cx="12" cy="12" r="3"/>
+                                <path d="M19.4 15a1.65 1.65 0 0 0 .33 1.82l.06.06a2 2 0 0 1 0 2.83 2 2 0 0 1-2.83 0l-.06-.06a1.65 1.65 0 0 0-1.82-.33 1.65 1.65 0 0 0-1 1.51V21a2 2 0 0 1-2 2 2 2 0 0 1-2-2v-.09A1.65 1.65 0 0 0 9 19.4a1.65 1.65 0 0 0-1.82.33l-.06.06a2 2 0 0 1-2.83 0 2 2 0 0 1 0-2.83l.06-.06a1.65 1.65 0 0 0 .33-1.82 1.65 1.65 0 0 0-1.51-1H3a2 2 0 0 1-2-2 2 2 0 0 1 2-2h.09A1.65 1.65 0 0 0 4.6 9a1.65 1.65 0 0 0-.33-1.82l-.06-.06a2 2 0 0 1 0-2.83 2 2 0 0 1 2.83 0l.06.06a1.65 1.65 0 0 0 1.82.33H9a1.65 1.65 0 0 0 1-1.51V3a2 2 0 0 1 2-2 2 2 0 0 1 2 2v.09a1.65 1.65 0 0 0 1 1.51 1.65 1.65 0 0 0 1.82-.33l.06-.06a2 2 0 0 1 2.83 0 2 2 0 0 1 0 2.83l-.06.06a1.65 1.65 0 0 0-.33 1.82V9a1.65 1.65 0 0 0 1.51 1H21a2 2 0 0 1 2 2 2 2 0 0 1-2 2h-.09a1.65 1.65 0 0 0-1.51 1z"/>
+                            </svg>
+                            Telemetría en Vivo & Instrumentación
+                        </h2>
+                        <p class="telemetry-subtitle">Supervisión visual directa del tanque comunitario, presión en tuberías y ventilación</p>
+                    </div>
+                    <span class="telemetry-badge">
+                        <span class="live-pulse"></span> Instrumentación Activa
+                    </span>
+                </div>
+
+                <div class="telemetry-grid">
+                    <!-- Contenedor Tanque Vertical Dinámico -->
+                    <div class="telemetry-card telemetry-card--tank">
+                        <div class="card-top">
+                            <span class="card-caption">Tanque de Almacenamiento Principal</span>
+                            <span class="card-status-pill card-status-pill--optimal" id="tank-status-pill">Nivel Óptimo</span>
+                        </div>
+                        <div class="tank-container">
+                            <div class="tank-scale">
+                                <span>100%</span>
+                                <span>75%</span>
+                                <span>50%</span>
+                                <span>25%</span>
+                                <span>0%</span>
+                            </div>
+                            <div class="tank-cylinder">
+                                <div class="tank-liquid" id="tank-liquid" style="height: 0%;">
+                                    <div class="liquid-wave"></div>
+                                </div>
+                            </div>
+                            <div class="tank-stats">
+                                <div class="tank-stat-row">
+                                    <span class="stat-name">Nivel Llenado</span>
+                                    <span class="stat-highlight" id="tank-percent-value">-- %</span>
+                                </div>
+                                <div class="tank-stat-row">
+                                    <span class="stat-name">Volumen Est.</span>
+                                    <span class="stat-data" id="tank-volume-value">-- L</span>
+                                </div>
+                                <div class="tank-stat-row">
+                                    <span class="stat-name">Altura Medida</span>
+                                    <span class="stat-data" id="tank-height-value">-- cm</span>
+                                </div>
+                                <div class="tank-stat-footer">Capacidad nominal: 5,000 Litros</div>
+                            </div>
+                        </div>
+                    </div>
+
+                    <!-- Contenedor Manómetro Radial de Presión -->
+                    <div class="telemetry-card telemetry-card--gauge">
+                        <div class="card-top">
+                            <span class="card-caption">Presión en Red Principal</span>
+                            <span class="card-status-pill card-status-pill--safe" id="pressure-status-pill">Presión Segura</span>
+                        </div>
+                        <div class="gauge-box">
+                            <div class="radial-gauge" id="gauge-pressure">
+                                <div class="gauge-arc gauge-arc--pressure"></div>
+                                <div class="gauge-center">
+                                    <div class="gauge-needle" id="gauge-needle-pressure" style="transform: rotate(-90deg);"></div>
+                                    <div class="gauge-cap"></div>
+                                </div>
+                            </div>
+                            <div class="gauge-readout">
+                                <span class="gauge-number" id="gauge-pressure-num">--</span>
+                                <span class="gauge-unit">PSI</span>
+                            </div>
+                            <div class="gauge-legend">
+                                <span class="legend-dot legend-dot--safe"></span> 30 - 80 Normal
+                                <span class="legend-dot legend-dot--warn"></span> 80 - 110 Prec.
+                                <span class="legend-dot legend-dot--danger"></span> &gt;110 Crítico
+                            </div>
+                        </div>
+                    </div>
+
+                    <!-- Contenedor Manómetro Radial de Caudal -->
+                    <div class="telemetry-card telemetry-card--gauge">
+                        <div class="card-top">
+                            <span class="card-caption">Caudal de Distribución</span>
+                            <span class="card-status-pill card-status-pill--flow" id="flow-status-pill">Flujo Constante</span>
+                        </div>
+                        <div class="gauge-box">
+                            <div class="radial-gauge" id="gauge-caudal">
+                                <div class="gauge-arc gauge-arc--caudal"></div>
+                                <div class="gauge-center">
+                                    <div class="gauge-needle" id="gauge-needle-caudal" style="transform: rotate(-90deg);"></div>
+                                    <div class="gauge-cap"></div>
+                                </div>
+                            </div>
+                            <div class="gauge-readout">
+                                <span class="gauge-number" id="gauge-caudal-num">--</span>
+                                <span class="gauge-unit">L/min</span>
+                            </div>
+                            <div class="gauge-legend">
+                                <span class="legend-dot legend-dot--safe"></span> 5 - 20 Normal
+                                <span class="legend-dot legend-dot--danger"></span> &gt;25 L/min Excesivo
+                            </div>
+                        </div>
+                    </div>
+
+                    <!-- Contenedor Extractor y Ambiente -->
+                    <div class="telemetry-card telemetry-card--extractor">
+                        <div class="card-top">
+                            <span class="card-caption">Ventilación de Caseta</span>
+                            <span class="card-status-pill" id="extractor-status-pill">En Espera</span>
+                        </div>
+                        <div class="extractor-box">
+                            <div class="extractor-turbine-frame" id="extractor-turbine-frame">
+                                <svg class="extractor-fan-icon" id="extractor-fan-svg" viewBox="0 0 24 24" width="64" height="64" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round">
+                                    <circle cx="12" cy="12" r="10"/>
+                                    <path d="M12 12c1.5-2.5 4-2.5 5 0s-1 4.5-2.5 4.5"/>
+                                    <path d="M12 12c-2.5-1.5-2.5-4 0-5s4.5 1 4.5 2.5"/>
+                                    <path d="M12 12c-1.5 2.5-4 2.5-5 0s1-4.5 2.5-4.5"/>
+                                    <path d="M12 12c2.5 1.5 2.5 4 0 5s-4.5-1-4.5-2.5"/>
+                                    <circle cx="12" cy="12" r="2.5" fill="currentColor"/>
+                                </svg>
+                            </div>
+                            <div class="extractor-details">
+                                <div class="extractor-state-text" id="extractor-state-text">Extractor: APAGADO</div>
+                                <div class="extractor-temp-reading">
+                                    <span>Temp. Cabina:</span>
+                                    <strong id="extractor-temp-val">-- °C</strong>
+                                </div>
+                                <div class="extractor-hint">Auto-termostato: &gt; 28°C</div>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+            </section>
+
             <!-- Charts -->
             <div class="charts-grid">
                 <div class="chart-card">

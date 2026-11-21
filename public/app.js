@@ -645,6 +645,121 @@ function updateStats() {
       hour12: false,
     });
   }
+
+  // Refrescar componentes de telemetría visual dinámica (Semana 2 - UI/UX)
+  updateTelemetryVisuals(latest);
+}
+
+// ── Telemetría Dinámica Visual (Semana 2 — Preparación UI/UX) ──
+
+function updateTelemetryVisuals(latest) {
+  if (!latest) return;
+
+  const altura = Number(latest.altura ?? latest.nivel ?? 0);
+  const presion = Number(latest.presion ?? 0);
+  const caudal = Number(latest.caudal ?? 0);
+  const temp = Number(latest.temperatura ?? 0);
+  const extractor = Number(latest.estadoExtractor ?? 0);
+
+  // 1. Tanque vertical dinámico (asumiendo escala normalizada de 0-100 cm para 5000 Litros)
+  const maxAltura = 100;
+  const percent = Math.min(100, Math.max(0, Math.round((altura / maxAltura) * 100)));
+  const liquidEl = document.getElementById('tank-liquid');
+  const percentEl = document.getElementById('tank-percent-value');
+  const volumeEl = document.getElementById('tank-volume-value');
+  const heightEl = document.getElementById('tank-height-value');
+  const tankPill = document.getElementById('tank-status-pill');
+
+  if (liquidEl) liquidEl.style.height = `${percent}%`;
+  if (percentEl) percentEl.textContent = `${percent}%`;
+  if (volumeEl) volumeEl.textContent = `${Math.round((percent / 100) * 5000).toLocaleString('es-MX')} L`;
+  if (heightEl) heightEl.textContent = `${altura.toFixed(1)} cm`;
+
+  if (tankPill) {
+    if (percent < 25) {
+      tankPill.textContent = 'Nivel Crítico';
+      tankPill.className = 'card-status-pill card-status-pill--danger';
+    } else if (percent < 50) {
+      tankPill.textContent = 'Nivel Bajo';
+      tankPill.className = 'card-status-pill card-status-pill--warn';
+    } else {
+      tankPill.textContent = 'Nivel Óptimo';
+      tankPill.className = 'card-status-pill card-status-pill--optimal';
+    }
+  }
+
+  // 2. Manómetro Radial de Presión (0 a 140 PSI -> rango angular de -90deg a +90deg)
+  const maxPresion = 140;
+  const pNorm = Math.min(1, Math.max(0, presion / maxPresion));
+  const pAngle = -90 + pNorm * 180;
+  const needlePressure = document.getElementById('gauge-needle-pressure');
+  const numPressure = document.getElementById('gauge-pressure-num');
+  const pillPressure = document.getElementById('pressure-status-pill');
+
+  if (needlePressure) needlePressure.style.transform = `rotate(${pAngle}deg)`;
+  if (numPressure) numPressure.textContent = presion.toFixed(1);
+  if (pillPressure) {
+    if (presion > 110) {
+      pillPressure.textContent = 'Alta Presión';
+      pillPressure.className = 'card-status-pill card-status-pill--danger';
+    } else if (presion < 30 && percent > 20) {
+      pillPressure.textContent = 'Baja Presión';
+      pillPressure.className = 'card-status-pill card-status-pill--warn';
+    } else {
+      pillPressure.textContent = 'Presión Normal';
+      pillPressure.className = 'card-status-pill card-status-pill--safe';
+    }
+  }
+
+  // 3. Manómetro Radial de Caudal (0 a 30 L/min -> rango angular de -90deg a +90deg)
+  const maxCaudal = 30;
+  const cNorm = Math.min(1, Math.max(0, caudal / maxCaudal));
+  const cAngle = -90 + cNorm * 180;
+  const needleCaudal = document.getElementById('gauge-needle-caudal');
+  const numCaudal = document.getElementById('gauge-caudal-num');
+  const pillFlow = document.getElementById('flow-status-pill');
+
+  if (needleCaudal) needleCaudal.style.transform = `rotate(${cAngle}deg)`;
+  if (numCaudal) numCaudal.textContent = caudal.toFixed(1);
+  if (pillFlow) {
+    if (caudal > 25) {
+      pillFlow.textContent = 'Flujo Excesivo';
+      pillFlow.className = 'card-status-pill card-status-pill--danger';
+    } else if (caudal > 0) {
+      pillFlow.textContent = 'Flujo Normal';
+      pillFlow.className = 'card-status-pill card-status-pill--flow';
+    } else {
+      pillFlow.textContent = 'Sin Suministro';
+      pillFlow.className = 'card-status-pill card-status-pill--warn';
+    }
+  }
+
+  // 4. Extractor y Sensor de Temperatura
+  const fanSvg = document.getElementById('extractor-fan-svg');
+  const fanFrame = document.getElementById('extractor-turbine-frame');
+  const extractorText = document.getElementById('extractor-state-text');
+  const extractorPill = document.getElementById('extractor-status-pill');
+  const extractorTemp = document.getElementById('extractor-temp-val');
+
+  if (extractorTemp) extractorTemp.textContent = `${temp.toFixed(1)} °C`;
+
+  if (extractor === 1) {
+    if (fanSvg) fanSvg.classList.add('fan-spinning');
+    if (fanFrame) fanFrame.classList.add('fan-active');
+    if (extractorText) extractorText.innerHTML = 'Extractor: <span style="color:var(--accent-success);font-weight:700;">ENCENDIDO</span>';
+    if (extractorPill) {
+      extractorPill.textContent = 'Ventilación Activa';
+      extractorPill.className = 'card-status-pill card-status-pill--safe';
+    }
+  } else {
+    if (fanSvg) fanSvg.classList.remove('fan-spinning');
+    if (fanFrame) fanFrame.classList.remove('fan-active');
+    if (extractorText) extractorText.innerHTML = 'Extractor: <span style="color:var(--text-muted);font-weight:600;">APAGADO</span>';
+    if (extractorPill) {
+      extractorPill.textContent = 'Inactivo';
+      extractorPill.className = 'card-status-pill';
+    }
+  }
 }
 
 

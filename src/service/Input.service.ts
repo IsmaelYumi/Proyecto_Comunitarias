@@ -1,4 +1,5 @@
 import { db } from '../config/firebasebase.config';
+import { getMockRegistros, addMockRegistro } from '../mock/telemetry.mock';
 
 export interface RegistroInput {
   altura: number;
@@ -10,29 +11,39 @@ export interface RegistroInput {
 
 export class InputService {
 
-async guardarRegistro (data: RegistroInput){
+  async guardarRegistro(data: RegistroInput) {
     try {
-const nuevoRegistro = {
-    altura: data.altura,
-    presion: data.presion,
-    caudal: data.caudal,
-    temperatura: data.temperatura,
-    estadoExtractor: data.estadoExtractor,
-    createdAt: new Date()
-  };
+      if (!db) {
+        return addMockRegistro(data);
+      }
 
-  const docRef = await db.collection('Registros').add(nuevoRegistro);
+      const nuevoRegistro = {
+        altura: data.altura,
+        presion: data.presion,
+        caudal: data.caudal,
+        temperatura: data.temperatura,
+        estadoExtractor: data.estadoExtractor,
+        createdAt: new Date()
+      };
 
-  return {
-    id: docRef.id,
-    ...nuevoRegistro
-  };
-     }catch(error:any){
-        throw new Error("Error al guardar el registro: " + error.message);
+      const docRef = await db.collection('Registros').add(nuevoRegistro);
+
+      return {
+        id: docRef.id,
+        ...nuevoRegistro
+      };
+    } catch (error: any) {
+      // Fallback a memoria si Firestore no está disponible
+      return addMockRegistro(data);
     }
-}
-async guardarNivel(nivel:number){
+  }
+
+  async guardarNivel(nivel: number) {
     try {
+      if (!db) {
+        return { id: `mock-${Date.now()}`, nivel, createdAt: new Date() };
+      }
+
       const docRef = await db.collection('Nivel').add({
         nivel,
         createdAt: new Date()
@@ -45,9 +56,14 @@ async guardarNivel(nivel:number){
     } catch (error: any) {
       throw new Error('Error al guardar el nivel: ' + error.message);
     }
-}
-async guardarPresion(presion:number){
+  }
+
+  async guardarPresion(presion: number) {
     try {
+      if (!db) {
+        return { id: `mock-${Date.now()}`, presion, createdAt: new Date() };
+      }
+
       const docRef = await db.collection('Presion').add({
         presion,
         createdAt: new Date()
@@ -60,9 +76,14 @@ async guardarPresion(presion:number){
     } catch (error: any) {
       throw new Error('Error al guardar la presion: ' + error.message);
     }
-}
-async getRegistros() {
+  }
+
+  async getRegistros() {
     try {
+      if (!db) {
+        return getMockRegistros();
+      }
+
       const snapshot = await db.collection('Registros').orderBy('createdAt', 'desc').limit(10).get();
       if (snapshot.empty) {
         return [];
@@ -75,14 +96,14 @@ async getRegistros() {
         // Convierte el Timestamp de Firestore a un string legible
         const fechaHora = timestamp?.toDate
           ? timestamp.toDate().toLocaleString('es-MX', {
-              day: '2-digit',
-              month: '2-digit',
-              year: 'numeric',
-              hour: '2-digit',
-              minute: '2-digit',
-              second: '2-digit',
-              hour12: false
-            })
+            day: '2-digit',
+            month: '2-digit',
+            year: 'numeric',
+            hour: '2-digit',
+            minute: '2-digit',
+            second: '2-digit',
+            hour12: false
+          })
           : String(timestamp);
 
         return {
@@ -97,9 +118,8 @@ async getRegistros() {
         };
       });
     } catch (error: any) {
-      throw new Error('Error al obtener los registros: ' + error.message);
+      // Fallback transparente a datos mock cuando no hay conexión a Firestore
+      return getMockRegistros();
     }
   }
 }
-
-

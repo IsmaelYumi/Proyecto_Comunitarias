@@ -8,10 +8,18 @@ const serviceAccount: admin.ServiceAccount = {
 
 if (!admin.apps.length) {
   try {
-    admin.initializeApp({
-      credential: admin.credential.cert(serviceAccount),
-    });
-    console.log('Conexión exitosa a Firebase');
+    if (process.env.FIREBASE_PROJECT_ID && process.env.FIREBASE_CLIENT_EMAIL && process.env.FIREBASE_PRIVATE_KEY) {
+      admin.initializeApp({
+        credential: admin.credential.cert(serviceAccount),
+      });
+      console.log('Conexión exitosa a Firebase');
+    } else {
+      // Inicialización con projectId para desarrollo local y pruebas (Semana 2)
+      admin.initializeApp({
+        projectId: process.env.FIREBASE_PROJECT_ID || 'aquamonitor-dev-local'
+      });
+      console.log('ℹ️ Firebase inicializado en modo local de desarrollo');
+    }
   } catch (error) {
     console.error('Error al inicializar Firebase:', error);
   }

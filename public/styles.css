@@ -971,3 +971,436 @@ td:nth-child(3) {
 .modal-btn--cancel:hover {
   background: var(--bg-secondary);
 }
+
+/* ==========================================================
+   Semana 2 — Telemetría Visual & Nuevos Contenedores UI/UX
+   ========================================================== */
+
+.telemetry-section {
+  margin-top: 24px;
+  margin-bottom: 30px;
+}
+
+.telemetry-header {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  margin-bottom: 16px;
+  flex-wrap: wrap;
+  gap: 12px;
+}
+
+.telemetry-title {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  font-size: 1.25rem;
+  font-weight: 700;
+  color: var(--epa-dark-blue);
+  margin: 0;
+}
+
+.telemetry-subtitle {
+  font-size: 0.88rem;
+  color: var(--text-muted);
+  margin-top: 2px;
+}
+
+.telemetry-badge {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  font-size: 0.78rem;
+  font-weight: 700;
+  color: var(--epa-dark-blue);
+  background: var(--accent-nivel-soft);
+  border: 1px solid #b5d5eb;
+  padding: 4px 10px;
+  border-radius: var(--radius-full);
+}
+
+.live-pulse {
+  width: 8px;
+  height: 8px;
+  border-radius: 50%;
+  background: var(--accent-success);
+  box-shadow: 0 0 0 0 rgba(39, 174, 96, 0.7);
+  animation: pulse-ring 1.8s infinite;
+}
+
+@keyframes pulse-ring {
+  0% {
+    transform: scale(0.95);
+    box-shadow: 0 0 0 0 rgba(39, 174, 96, 0.7);
+  }
+  70% {
+    transform: scale(1);
+    box-shadow: 0 0 0 6px rgba(39, 174, 96, 0);
+  }
+  100% {
+    transform: scale(0.95);
+    box-shadow: 0 0 0 0 rgba(39, 174, 96, 0);
+  }
+}
+
+.telemetry-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(260px, 1fr));
+  gap: 16px;
+}
+
+.telemetry-card {
+  background: var(--surface);
+  border: 1px solid var(--border);
+  border-radius: var(--radius-lg);
+  padding: 16px;
+  box-shadow: var(--shadow-sm);
+  display: flex;
+  flex-direction: column;
+  transition: transform var(--transition-fast), box-shadow var(--transition-fast);
+}
+
+.telemetry-card:hover {
+  box-shadow: var(--shadow-md);
+}
+
+.telemetry-card--tank {
+  border-top: 4px solid var(--accent-nivel);
+}
+
+.telemetry-card--gauge {
+  border-top: 4px solid var(--accent-presion);
+}
+
+.telemetry-card:nth-child(3) {
+  border-top: 4px solid var(--accent-caudal);
+}
+
+.telemetry-card--extractor {
+  border-top: 4px solid var(--accent-extractor);
+}
+
+.card-top {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  margin-bottom: 12px;
+}
+
+.card-caption {
+  font-size: 0.85rem;
+  font-weight: 700;
+  color: var(--text-secondary);
+}
+
+.card-status-pill {
+  font-size: 0.72rem;
+  font-weight: 700;
+  padding: 2px 8px;
+  border-radius: var(--radius-full);
+  background: var(--bg-tertiary);
+  color: var(--text-muted);
+}
+
+.card-status-pill--optimal,
+.card-status-pill--safe {
+  background: var(--accent-success-soft);
+  color: var(--accent-success);
+}
+
+.card-status-pill--flow {
+  background: var(--accent-caudal-soft);
+  color: var(--accent-caudal);
+}
+
+.card-status-pill--warn {
+  background: #fef9c3;
+  color: #854d0e;
+}
+
+.card-status-pill--danger {
+  background: var(--accent-danger-soft);
+  color: var(--accent-danger);
+}
+
+/* ── Tanque Vertical Dinámico ── */
+.tank-container {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  padding: 8px 0;
+}
+
+.tank-scale {
+  display: flex;
+  flex-direction: column;
+  justify-content: space-between;
+  height: 140px;
+  font-size: 0.68rem;
+  font-weight: 600;
+  color: var(--text-muted);
+  text-align: right;
+  min-width: 28px;
+  user-select: none;
+}
+
+.tank-cylinder {
+  width: 60px;
+  height: 140px;
+  background: #eef3f8;
+  border: 2px solid #b3c9dc;
+  border-radius: 12px;
+  position: relative;
+  overflow: hidden;
+  box-shadow: inset 0 2px 6px rgba(0, 0, 0, 0.08);
+  display: flex;
+  flex-direction: column;
+  justify-content: flex-end;
+}
+
+.tank-liquid {
+  width: 100%;
+  background: linear-gradient(180deg, #38bdf8 0%, #0284c7 50%, #0369a1 100%);
+  transition: height 0.6s cubic-bezier(0.4, 0, 0.2, 1);
+  position: relative;
+  min-height: 2px;
+}
+
+.liquid-wave {
+  position: absolute;
+  top: -6px;
+  left: 0;
+  width: 200%;
+  height: 8px;
+  background: radial-gradient(circle at 50% 100%, transparent 4px, #38bdf8 5px);
+  background-size: 16px 8px;
+  animation: wave-motion 3s linear infinite;
+  opacity: 0.8;
+}
+
+@keyframes wave-motion {
+  from { transform: translateX(0); }
+  to { transform: translateX(-50%); }
+}
+
+.tank-stats {
+  flex: 1;
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+}
+
+.tank-stat-row {
+  display: flex;
+  justify-content: space-between;
+  align-items: baseline;
+  border-bottom: 1px dashed var(--border);
+  padding-bottom: 3px;
+}
+
+.stat-name {
+  font-size: 0.78rem;
+  color: var(--text-muted);
+}
+
+.stat-highlight {
+  font-size: 1.15rem;
+  font-weight: 800;
+  color: var(--accent-nivel);
+}
+
+.stat-data {
+  font-size: 0.9rem;
+  font-weight: 700;
+  color: var(--text-primary);
+}
+
+.tank-stat-footer {
+  font-size: 0.7rem;
+  color: var(--text-muted);
+  margin-top: 4px;
+}
+
+/* ── Manómetros Radiales (Gauges) ── */
+.gauge-box {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  padding: 6px 0;
+}
+
+.radial-gauge {
+  width: 150px;
+  height: 80px;
+  position: relative;
+  overflow: hidden;
+}
+
+.gauge-arc {
+  width: 150px;
+  height: 150px;
+  border-radius: 50%;
+  box-sizing: border-box;
+  position: absolute;
+  top: 0;
+  left: 0;
+}
+
+.gauge-arc--pressure {
+  border: 12px solid #e2e8f0;
+  border-top-color: var(--accent-success);
+  border-right-color: #eab308;
+  border-bottom-color: var(--accent-danger);
+  transform: rotate(45deg);
+}
+
+.gauge-arc--caudal {
+  border: 12px solid #e2e8f0;
+  border-top-color: var(--accent-caudal);
+  border-right-color: var(--accent-caudal);
+  border-bottom-color: var(--accent-danger);
+  transform: rotate(45deg);
+}
+
+.gauge-center {
+  position: absolute;
+  bottom: 0;
+  left: 50%;
+  width: 0;
+  height: 0;
+}
+
+.gauge-needle {
+  position: absolute;
+  bottom: 0;
+  left: -2px;
+  width: 4px;
+  height: 60px;
+  background: #1e293b;
+  transform-origin: bottom center;
+  border-radius: 2px;
+  transition: transform 0.6s cubic-bezier(0.4, 0, 0.2, 1);
+  box-shadow: 0 1px 4px rgba(0, 0, 0, 0.3);
+}
+
+.gauge-cap {
+  position: absolute;
+  bottom: -7px;
+  left: -7px;
+  width: 14px;
+  height: 14px;
+  background: var(--epa-dark-blue);
+  border: 2px solid white;
+  border-radius: 50%;
+  z-index: 2;
+}
+
+.gauge-readout {
+  display: flex;
+  align-items: baseline;
+  gap: 4px;
+  margin-top: 8px;
+}
+
+.gauge-number {
+  font-size: 1.4rem;
+  font-weight: 800;
+  color: var(--text-primary);
+}
+
+.gauge-unit {
+  font-size: 0.8rem;
+  font-weight: 700;
+  color: var(--text-muted);
+}
+
+.gauge-legend {
+  font-size: 0.72rem;
+  color: var(--text-muted);
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  margin-top: 4px;
+  flex-wrap: wrap;
+  justify-content: center;
+}
+
+.legend-dot {
+  width: 6px;
+  height: 6px;
+  border-radius: 50%;
+  display: inline-block;
+}
+
+.legend-dot--safe { background: var(--accent-success); }
+.legend-dot--warn { background: #eab308; }
+.legend-dot--danger { background: var(--accent-danger); }
+
+/* ── Módulo de Extractor y Ventilación ── */
+.extractor-box {
+  display: flex;
+  align-items: center;
+  gap: 16px;
+  padding: 10px 0;
+}
+
+.extractor-turbine-frame {
+  width: 80px;
+  height: 80px;
+  background: #f8fafc;
+  border: 2px solid #cbd5e1;
+  border-radius: 50%;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  position: relative;
+  color: #94a3b8;
+  transition: all var(--transition);
+}
+
+.extractor-turbine-frame.fan-active {
+  border-color: var(--accent-success);
+  color: var(--accent-success);
+  background: var(--accent-success-soft);
+  box-shadow: 0 0 12px rgba(39, 174, 96, 0.3);
+}
+
+.extractor-fan-icon.fan-spinning {
+  animation: fan-spin 0.8s linear infinite;
+}
+
+@keyframes fan-spin {
+  from { transform: rotate(0deg); }
+  to { transform: rotate(360deg); }
+}
+
+.extractor-details {
+  flex: 1;
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+}
+
+.extractor-state-text {
+  font-size: 0.88rem;
+  font-weight: 700;
+  color: var(--text-primary);
+}
+
+.extractor-temp-reading {
+  font-size: 0.8rem;
+  color: var(--text-muted);
+  display: flex;
+  align-items: center;
+  gap: 4px;
+}
+
+.extractor-temp-reading strong {
+  color: var(--accent-temp);
+}
+
+.extractor-hint {
+  font-size: 0.7rem;
+  color: var(--text-muted);
+  margin-top: 2px;
+}
