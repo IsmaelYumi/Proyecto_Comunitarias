@@ -1,4 +1,4 @@
-/* ============================================
+﻿/* ============================================
    AquaMonitor — Dashboard Application Logic
    ============================================ */
 
@@ -682,13 +682,13 @@ function renderTelemetryDisplay(record) {
     DOM.statUpdate().textContent = state.isSimulatedLeak
       ? 'SIMULACIÓN EN VIVO'
       : updateTime.toLocaleString('es-MX', {
-          day: '2-digit',
-          month: '2-digit',
-          hour: '2-digit',
-          minute: '2-digit',
-          second: '2-digit',
-          hour12: false,
-        });
+        day: '2-digit',
+        month: '2-digit',
+        hour: '2-digit',
+        minute: '2-digit',
+        second: '2-digit',
+        hour12: false,
+      });
   }
 
   // Refrescar componentes visuales (Tanque SVG, Manómetros y Extractor)
@@ -753,11 +753,14 @@ function updateTelemetryVisuals(latest) {
   const maxPresion = 140;
   const pNorm = Math.min(1, Math.max(0, presion / maxPresion));
   const pAngle = -90 + pNorm * 180;
+  const pArcAngle = -135 + pNorm * 180;
   const needlePressure = document.getElementById('gauge-needle-pressure');
+  const arcPressure = document.querySelector('#gauge-pressure .gauge-arc');
   const numPressure = document.getElementById('gauge-pressure-num');
   const pillPressure = document.getElementById('pressure-status-pill');
 
   if (needlePressure) needlePressure.style.transform = `rotate(${pAngle}deg)`;
+  if (arcPressure) arcPressure.style.setProperty('--gauge-deg', `${pArcAngle}deg`);
   if (numPressure) numPressure.textContent = presion.toFixed(1);
   if (pillPressure) {
     if (presion > 110) {
@@ -776,11 +779,14 @@ function updateTelemetryVisuals(latest) {
   const maxCaudal = 30;
   const cNorm = Math.min(1, Math.max(0, caudal / maxCaudal));
   const cAngle = -90 + cNorm * 180;
+  const cArcAngle = -135 + cNorm * 180;
   const needleCaudal = document.getElementById('gauge-needle-caudal');
+  const arcCaudal = document.querySelector('#gauge-caudal .gauge-arc');
   const numCaudal = document.getElementById('gauge-caudal-num');
   const pillFlow = document.getElementById('flow-status-pill');
 
   if (needleCaudal) needleCaudal.style.transform = `rotate(${cAngle}deg)`;
+  if (arcCaudal) arcCaudal.style.setProperty('--gauge-deg', `${cArcAngle}deg`);
   if (numCaudal) numCaudal.textContent = caudal.toFixed(1);
   if (pillFlow) {
     if (caudal > 25) {
@@ -850,7 +856,7 @@ function initTheme() {
   const savedTheme = localStorage.getItem('aquamonitor_theme');
   const prefersDark = window.matchMedia && window.matchMedia('(prefers-color-scheme: dark)').matches;
   const theme = savedTheme || (prefersDark ? 'dark' : 'light');
-  
+
   applyTheme(theme);
 }
 
@@ -1400,6 +1406,9 @@ async function init() {
     // Initialize Theme (Semana 4)
     initTheme();
 
+    // Modo Kiosco (Semana 5)
+    initKioskMode();
+
     // Initialize charts first (with empty data)
     initCharts();
 
@@ -1422,3 +1431,37 @@ async function init() {
 
 // ── Start Application ──────────────────────────────
 document.addEventListener('DOMContentLoaded', init);
+
+
+// ── Modo Kiosco / Pantalla Completa (Semana 5 — UI/UX) ───────────────────────
+function toggleKioskMode() {
+  const isKiosk = document.body.classList.toggle('kiosk-mode');
+  const btn = document.getElementById('btn-kiosk');
+  if (btn) {
+    btn.setAttribute('aria-pressed', isKiosk ? 'true' : 'false');
+    btn.title = isKiosk ? 'Salir del modo kiosco (K)' : 'Modo kiosco (K)';
+    btn.textContent = isKiosk ? 'x Kiosco' : 'o Kiosco';
+  }
+  sessionStorage.setItem('kiosk', isKiosk ? '1' : '0');
+}
+
+function toggleFullscreen() {
+  if (!document.fullscreenElement) {
+    document.documentElement.requestFullscreen().catch(() => { });
+  } else {
+    document.exitFullscreen().catch(() => { });
+  }
+}
+
+function initKioskMode() {
+  if (sessionStorage.getItem('kiosk') === '1') {
+    document.body.classList.add('kiosk-mode');
+  }
+  const btn = document.getElementById('btn-kiosk');
+  if (btn) btn.addEventListener('click', toggleKioskMode);
+  document.addEventListener('keydown', (e) => {
+    if (['INPUT', 'TEXTAREA', 'SELECT'].includes(document.activeElement?.tagName)) return;
+    if (e.key === 'k' || e.key === 'K') toggleKioskMode();
+    if (e.key === 'f' || e.key === 'F') toggleFullscreen();
+  });
+}
