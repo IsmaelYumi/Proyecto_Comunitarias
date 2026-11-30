@@ -3,461 +3,451 @@
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <title>AquaMonitor — Dashboard de Sensores</title>
-    <meta name="description" content="Panel de monitoreo en tiempo real para sensores de nivel y presión de agua comunitaria">
+    <title>AquaMonitor — Telemetría Hídrica Comunitaria</title>
+    <meta name="description" content="Sistema de monitoreo hidráulico y detección temprana para red de agua comunitaria">
 
-    <!-- Fonts -->
+    <!-- Tipografía Editorial & Técnica (Space Grotesk + DM Sans + JetBrains Mono) -->
     <link rel="preconnect" href="https://fonts.googleapis.com">
     <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700;800&display=swap" rel="stylesheet">
+    <link href="https://fonts.googleapis.com/css2?family=DM+Sans:ital,opsz,wght@0,9..40,400;0,9..40,500;0,9..40,700;1,9..40,400&family=JetBrains+Mono:wght@400;500;700&family=Space+Grotesk:wght@500;600;700&display=swap" rel="stylesheet">
 
     <!-- Styles -->
     <link rel="stylesheet" href="styles.css">
 
     <!-- Favicon -->
-    <link rel="icon" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'><text y='.9em' font-size='90'>💧</text></svg>">
+    <link rel="icon" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='%230052CC' stroke-width='2'><path d='M12 2.69l5.66 5.66a8 8 0 1 1-11.31 0z'/></svg>">
 </head>
 <body>
 
-    <!-- ═══════════ Navbar ═══════════ -->
-    <nav class="navbar" id="navbar">
-        <div class="navbar-brand">
-            <svg class="navbar-icon" viewBox="0 0 24 24" width="28" height="28" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
-                <path d="M12 2.69l5.66 5.66a8 8 0 1 1-11.31 0z"/>
-            </svg>
-            <span class="navbar-title">AquaMonitor</span>
-        </div>
-        <div class="navbar-nav">
-            <button class="nav-link active" data-view="dashboard" id="nav-dashboard">
-                <svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
-                    <rect x="3" y="3" width="7" height="7" rx="1"/>
-                    <rect x="14" y="3" width="7" height="7" rx="1"/>
-                    <rect x="14" y="14" width="7" height="7" rx="1"/>
-                    <rect x="3" y="14" width="7" height="7" rx="1"/>
+    <!-- ═══════════ Barra Superior Editorial ═══════════ -->
+    <header class="topbar" id="navbar">
+        <div class="topbar-inner">
+            <div class="brand">
+                <svg class="brand-mark" viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="square" stroke-linejoin="miter">
+                    <path d="M12 2.69l5.66 5.66a8 8 0 1 1-11.31 0z"/>
                 </svg>
-                Dashboard
-            </button>
-            <button class="nav-link" data-view="historico" id="nav-historico">
-                <svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
-                    <circle cx="12" cy="12" r="10"/>
-                    <polyline points="12 6 12 12 16 14"/>
-                </svg>
-                Histórico
-            </button>
-        </div>
-        <div class="navbar-status" id="connection-status">
-            <span class="status-dot"></span>
-            <span class="status-text">Conectado</span>
-        </div>
-    </nav>
-
-    <!-- ═══════════ Loading Overlay ═══════════ -->
-    <div class="loading-overlay" id="loading-overlay">
-        <div class="spinner-container">
-            <div class="spinner"></div>
-            <p class="loading-text">Cargando datos de sensores...</p>
-        </div>
-    </div>
-
-    <!-- ═══════════ Error Banner ═══════════ -->
-    <div class="error-banner" id="error-banner" style="display: none;">
-        <svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
-            <circle cx="12" cy="12" r="10"/>
-            <line x1="15" y1="9" x2="9" y2="15"/>
-            <line x1="9" y1="9" x2="15" y2="15"/>
-        </svg>
-        <span id="error-message">Error de conexión con la API</span>
-        <button class="error-close" id="error-close" aria-label="Cerrar error">×</button>
-    </div>
-
-    <!-- ═══════════ Retry Modal ═══════════ -->
-    <div class="modal-overlay" id="retry-modal" style="display: none;">
-        <div class="modal-box">
-            <div class="modal-icon">
-                <svg viewBox="0 0 24 24" width="36" height="36" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round">
-                    <circle cx="12" cy="12" r="10"/>
-                    <line x1="12" y1="8" x2="12" y2="12"/>
-                    <line x1="12" y1="16" x2="12.01" y2="16"/>
-                </svg>
+                <div class="brand-text">
+                    <span class="brand-name">AquaMonitor</span>
+                    <span class="brand-tag">RED HÍDRICA</span>
+                </div>
             </div>
-            <h2 class="modal-title">No se pudieron cargar los datos</h2>
-            <p class="modal-message" id="modal-message">No se pudo conectar con el servidor. Verifica que el servidor esté encendido.</p>
-            <div class="modal-actions">
-                <button class="modal-btn modal-btn--retry" id="modal-retry">
-                    <svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
-                        <polyline points="1 4 1 10 7 10"/>
-                        <path d="M3.51 15a9 9 0 1 0 .49-3.17"/>
-                    </svg>
-                    Reintentar
+
+            <nav class="topbar-nav" aria-label="Navegación principal">
+                <button class="nav-link active" data-view="dashboard" id="nav-dashboard">Panel</button>
+                <button class="nav-link" data-view="historico" id="nav-historico">Histórico</button>
+            </nav>
+
+            <div class="topbar-actions">
+                <div class="conn-badge" id="connection-status" title="Estado de la base de datos y API">
+                    <span class="status-dot"></span>
+                    <span class="status-text">Verificando...</span>
+                </div>
+
+                <button class="btn-theme" id="theme-toggle" aria-label="Alternar tema claro u oscuro" title="Cambiar tema">
+                    <span class="theme-icon theme-icon--sun" id="theme-icon-sun">
+                        <svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2">
+                            <circle cx="12" cy="12" r="5"/>
+                            <line x1="12" y1="1" x2="12" y2="3"/>
+                            <line x1="12" y1="21" x2="12" y2="23"/>
+                            <line x1="4.22" y1="4.22" x2="5.64" y2="5.64"/>
+                            <line x1="18.36" y1="18.36" x2="19.78" y2="19.78"/>
+                            <line x1="1" y1="12" x2="3" y2="12"/>
+                            <line x1="21" y1="12" x2="23" y2="12"/>
+                            <line x1="4.22" y1="19.78" x2="5.64" y2="18.36"/>
+                            <line x1="18.36" y1="5.64" x2="19.78" y2="4.22"/>
+                        </svg>
+                        <span>Claro</span>
+                    </span>
+                    <span class="theme-icon theme-icon--moon" id="theme-icon-moon">
+                        <svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2">
+                            <path d="M21 12.79A9 9 0 1 1 11.21 3 7 7 0 0 0 21 12.79z"/>
+                        </svg>
+                        <span>Oscuro</span>
+                    </span>
                 </button>
-                <button class="modal-btn modal-btn--cancel" id="modal-cancel">Cancelar</button>
+            </div>
+        </div>
+    </header>
+
+    <!-- ═══════════ Overlay de Carga ═══════════ -->
+    <div class="loading-overlay" id="loading-overlay" role="status" aria-live="polite">
+        <div class="loading-box">
+            <div class="spinner"></div>
+            <p class="loading-text">Sincronizando lecturas...</p>
+        </div>
+    </div>
+
+    <!-- ═══════════ Banner de Error Real ═══════════ -->
+    <div class="error-banner" id="error-banner" style="display: none;" role="alert">
+        <div class="error-banner-inner">
+            <span id="error-message">Error de conexión con la API</span>
+            <button class="error-close" id="error-close" aria-label="Cerrar aviso">Cerrar</button>
+        </div>
+    </div>
+
+    <!-- ═══════════ Modal de Reintento ═══════════ -->
+    <div class="modal-overlay" id="retry-modal" style="display: none;" role="dialog" aria-modal="true" aria-labelledby="retry-modal-title">
+        <div class="modal-box modal-box--compact">
+            <div class="modal-eyebrow">FALLO DE RED</div>
+            <h2 class="modal-title" id="retry-modal-title">Sin respuesta del servidor</h2>
+            <p class="modal-message" id="modal-message">Verifica que el servicio local o remoto esté activo.</p>
+            <div class="modal-actions">
+                <button class="btn btn--primary" id="modal-retry">Reintentar</button>
+                <button class="btn btn--secondary" id="modal-cancel">Cancelar</button>
             </div>
         </div>
     </div>
 
-    <!-- ═══════════ Main Content ═══════════ -->
+    <!-- ═══════════ Modal de Protocolo de Emergencia (Scrollable & Contenido) ═══════════ -->
+    <div class="modal-overlay" id="emergency-modal" style="display: none;" role="dialog" aria-modal="true" aria-labelledby="emergency-modal-title">
+        <div class="modal-box modal-box--emergency">
+            <div class="emergency-header">
+                <div class="emergency-header-text">
+                    <span class="emergency-eyebrow" id="emergency-incident-type">PROTOCOLO DE CONTINGENCIA HÍDRICA</span>
+                    <h2 class="emergency-title" id="emergency-modal-title">Acción Inmediata en Red Comunitaria</h2>
+                </div>
+                <button class="btn-close-modal" id="emergency-modal-close" aria-label="Cerrar ventana">×</button>
+            </div>
+
+            <div class="emergency-body">
+                <div class="emergency-diag">
+                    <div class="diag-label">Diagnóstico de Telemetría</div>
+                    <p class="diag-text" id="emergency-diagnostic-msg">
+                        Lecturas dentro de parámetros operativos. Este protocolo permanece disponible para consulta preventiva o simulacro de falla.
+                    </p>
+                </div>
+
+                <div class="protocol-list">
+                    <div class="protocol-heading">Pasos de respuesta operativa</div>
+                    <ol class="protocol-ol">
+                        <li>
+                            <strong>Cierre de válvula de sector (V-01):</strong>
+                            <span>Acudir a la caseta de bombeo y aislar la línea afectada para frenar la pérdida de reserva.</span>
+                        </li>
+                        <li>
+                            <strong>Inspección de tramo matriz:</strong>
+                            <span>Recorrer el tendido principal buscando fugas visibles, socavación o caída de presión en tomas bajas.</span>
+                        </li>
+                        <li>
+                            <strong>Aviso a la junta y comunidad:</strong>
+                            <span>Notificar por el canal vecinal para activar el uso racional de reservas domiciliarias.</span>
+                        </li>
+                        <li>
+                            <strong>Soporte técnico de guardia:</strong>
+                            <span>Contactar al operador de turno: <code class="mono-inline">(+593) 099-000-0000</code>.</span>
+                        </li>
+                    </ol>
+                </div>
+            </div>
+
+            <div class="emergency-footer">
+                <button class="btn btn--secondary" id="btn-print-emergency" onclick="window.print()">Imprimir ficha</button>
+                <button class="btn btn--danger" id="btn-ack-emergency">Entendido y cerrar</button>
+            </div>
+        </div>
+    </div>
+
+    <!-- ═══════════ Contenido Principal ═══════════ -->
     <main class="container">
 
-        <!-- ─── Dashboard View ─── -->
+        <!-- ─── Vista: Panel Principal ─── -->
         <section class="view active" id="view-dashboard">
 
-            <!-- Stats Cards -->
-            <div class="stats-grid">
-                <div class="stat-card stat-card--nivel">
-                    <div class="stat-icon">
-                        <svg viewBox="0 0 24 24" width="24" height="24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
-                            <path d="M2 6c.6.5 1.2 1 2.5 1C7 7 7 5 9.5 5c2.6 0 2.4 2 5 2 2.5 0 2.5-2 5-2 1.3 0 1.9.5 2.5 1"/>
-                            <path d="M2 12c.6.5 1.2 1 2.5 1 2.5 0 2.5-2 5-2 2.6 0 2.4 2 5 2 2.5 0 2.5-2 5-2 1.3 0 1.9.5 2.5 1"/>
-                            <path d="M2 18c.6.5 1.2 1 2.5 1 2.5 0 2.5-2 5-2 2.6 0 2.4 2 5 2 2.5 0 2.5-2 5-2 1.3 0 1.9.5 2.5 1"/>
-                        </svg>
+            <!-- Franja Editorial de Salud & Seguridad -->
+            <section class="health-strip health-strip--normal" id="system-health-banner" aria-label="Estado de salud del sistema">
+                <div class="health-strip-main">
+                    <div class="semaphore-bar" aria-hidden="true">
+                        <span class="semaphore-dot semaphore-dot--green active" id="light-green"></span>
+                        <span class="semaphore-dot semaphore-dot--yellow" id="light-yellow"></span>
+                        <span class="semaphore-dot semaphore-dot--red" id="light-red"></span>
                     </div>
-                    <div class="stat-content">
-                        <span class="stat-label">Última Altura</span>
-                        <span class="stat-value" id="stat-nivel">--</span>
-                        <span class="stat-unit">cm / m</span>
-                    </div>
-                </div>
-                <div class="stat-card stat-card--presion">
-                    <div class="stat-icon">
-                        <svg viewBox="0 0 24 24" width="24" height="24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
-                            <path d="M22 12h-4l-3 9L9 3l-3 9H2"/>
-                        </svg>
-                    </div>
-                    <div class="stat-content">
-                        <span class="stat-label">Última Presión</span>
-                        <span class="stat-value" id="stat-presion">--</span>
-                        <span class="stat-unit">PSI / kPa</span>
+                    <div class="health-copy">
+                        <div class="health-topline">
+                            <strong class="health-tag" id="health-tag">Operación normal</strong>
+                            <span class="health-time" id="health-timestamp">--:--:--</span>
+                        </div>
+                        <p class="health-desc" id="health-description">
+                            Parámetros de nivel, presión y caudal en rango nominal. Sin anomalías registradas.
+                        </p>
                     </div>
                 </div>
-                <div class="stat-card stat-card--caudal">
-                    <div class="stat-icon">
-                        <svg viewBox="0 0 24 24" width="24" height="24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
-                            <path d="M12 2.69l5.66 5.66a8 8 0 1 1-11.31 0z"/>
-                        </svg>
-                    </div>
-                    <div class="stat-content">
-                        <span class="stat-label">Último Caudal</span>
-                        <span class="stat-value" id="stat-caudal">--</span>
-                        <span class="stat-unit">L/min</span>
-                    </div>
+                <div class="health-actions">
+                    <button class="btn btn--secondary btn--sm" id="btn-simulate-leak">Simular fuga</button>
+                    <button class="btn btn--danger btn--sm" id="btn-open-emergency-modal">Protocolo de emergencia</button>
                 </div>
-                <div class="stat-card stat-card--temperatura">
-                    <div class="stat-icon">
-                        <svg viewBox="0 0 24 24" width="24" height="24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
-                            <path d="M14 14.76V3.5a2.5 2.5 0 0 0-5 0v11.26a4.5 4.5 0 1 0 5 0z"/>
-                        </svg>
-                    </div>
-                    <div class="stat-content">
-                        <span class="stat-label">Última Temperatura</span>
-                        <span class="stat-value" id="stat-temperatura">--</span>
-                        <span class="stat-unit">°C</span>
-                    </div>
-                </div>
-                <div class="stat-card stat-card--extractor">
-                    <div class="stat-icon">
-                        <svg viewBox="0 0 24 24" width="24" height="24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
-                            <circle cx="12" cy="12" r="9"/>
-                            <path d="M12 12L8 8m4 4l4-4m-4 4l-4 4m4-4l4 4"/>
-                        </svg>
-                    </div>
-                    <div class="stat-content">
-                        <span class="stat-label">Estado Extractor</span>
-                        <div id="stat-extractor" class="stat-status-container">--</div>
-                        <span class="stat-unit">0 = Apagado | 1 = Prendido</span>
-                    </div>
-                </div>
-                <div class="stat-card stat-card--total">
-                    <div class="stat-icon">
-                        <svg viewBox="0 0 24 24" width="24" height="24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
-                            <ellipse cx="12" cy="5" rx="9" ry="3"/>
-                            <path d="M21 12c0 1.66-4 3-9 3s-9-1.34-9-3"/>
-                            <path d="M3 5v14c0 1.66 4 3 9 3s9-1.34 9-3V5"/>
-                        </svg>
-                    </div>
-                    <div class="stat-content">
-                        <span class="stat-label">Total Registros</span>
-                        <span class="stat-value" id="stat-total">--</span>
-                        <span class="stat-unit">registros</span>
-                    </div>
-                </div>
-                <div class="stat-card stat-card--update">
-                    <div class="stat-icon">
-                        <svg viewBox="0 0 24 24" width="24" height="24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
-                            <circle cx="12" cy="12" r="10"/>
-                            <polyline points="12 6 12 12 16 14"/>
-                        </svg>
-                    </div>
-                    <div class="stat-content">
-                        <span class="stat-label">Última Actualización</span>
-                        <span class="stat-value stat-value--small" id="stat-update">--</span>
-                        <span class="stat-unit" id="stat-refresh">Auto-refresh: 30s</span>
-                    </div>
-                </div>
+            </section>
+
+            <!-- Estado vacío real si no hay registros -->
+            <div class="empty-banner" id="dashboard-empty-state" style="display: none;">
+                <strong>Sin registros disponibles:</strong> No existen lecturas almacenadas todavía. Envía un registro vía API REST para visualizar la telemetría.
             </div>
 
-            <!-- ═══════════ Panel de Telemetría Dinámica (Semana 2 - UI/UX) ═══════════ -->
-            <section class="telemetry-section">
-                <div class="telemetry-header">
-                    <div>
-                        <h2 class="telemetry-title">
-                            <svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
-                                <circle cx="12" cy="12" r="3"/>
-                                <path d="M19.4 15a1.65 1.65 0 0 0 .33 1.82l.06.06a2 2 0 0 1 0 2.83 2 2 0 0 1-2.83 0l-.06-.06a1.65 1.65 0 0 0-1.82-.33 1.65 1.65 0 0 0-1 1.51V21a2 2 0 0 1-2 2 2 2 0 0 1-2-2v-.09A1.65 1.65 0 0 0 9 19.4a1.65 1.65 0 0 0-1.82.33l-.06.06a2 2 0 0 1-2.83 0 2 2 0 0 1 0-2.83l.06-.06a1.65 1.65 0 0 0 .33-1.82 1.65 1.65 0 0 0-1.51-1H3a2 2 0 0 1-2-2 2 2 0 0 1 2-2h.09A1.65 1.65 0 0 0 4.6 9a1.65 1.65 0 0 0-.33-1.82l-.06-.06a2 2 0 0 1 0-2.83 2 2 0 0 1 2.83 0l.06.06a1.65 1.65 0 0 0 1.82.33H9a1.65 1.65 0 0 0 1-1.51V3a2 2 0 0 1 2-2 2 2 0 0 1 2 2v.09a1.65 1.65 0 0 0 1 1.51 1.65 1.65 0 0 0 1.82-.33l.06-.06a2 2 0 0 1 2.83 0 2 2 0 0 1 0 2.83l-.06.06a1.65 1.65 0 0 0-.33 1.82V9a1.65 1.65 0 0 0 1.51 1H21a2 2 0 0 1 2 2 2 2 0 0 1-2 2h-.09a1.65 1.65 0 0 0-1.51 1z"/>
-                            </svg>
-                            Telemetría en Vivo & Instrumentación
-                        </h2>
-                        <p class="telemetry-subtitle">Supervisión visual directa del tanque comunitario, presión en tuberías y ventilación</p>
-                    </div>
-                    <span class="telemetry-badge">
-                        <span class="live-pulse"></span> Instrumentación Activa
-                    </span>
-                </div>
+            <!-- Mesa de Trabajo Asimétrica: Protagonista Tanque (5 cols) + Ledger & Diales (7 cols) -->
+            <section class="workbench">
 
-                <div class="telemetry-grid">
-                    <!-- Contenedor Tanque Vertical Dinámico SVG (Semana 3) -->
-                    <div class="telemetry-card telemetry-card--tank">
-                        <div class="card-top">
-                            <div class="card-title-group">
-                                <span class="card-caption">Tanque de Agua Vertical</span>
-                                <span class="card-subcaption">Reserva Comunitaria</span>
-                            </div>
-                            <span class="card-status-pill card-status-pill--optimal" id="tank-status-pill">Nivel Óptimo</span>
+                <!-- Columna Izquierda: Tanque Vertical SVG -->
+                <article class="panel panel--tank">
+                    <div class="panel-head">
+                        <div>
+                            <span class="panel-kicker">ALMACENAMIENTO</span>
+                            <h1 class="panel-title">Tanque Principal</h1>
                         </div>
-                        <div class="tank-container">
-                            <!-- Escala graduada con marcas de cota -->
-                            <div class="tank-scale">
-                                <span class="scale-mark scale-mark--100">100%<i></i></span>
-                                <span class="scale-mark scale-mark--75">75%<i></i></span>
-                                <span class="scale-mark scale-mark--50">50%<i></i></span>
-                                <span class="scale-mark scale-mark--25">25%<i></i></span>
-                                <span class="scale-mark scale-mark--0">0%<i></i></span>
+                        <span class="status-tag status-tag--ok" id="tank-status-pill">Nivel óptimo</span>
+                    </div>
+
+                    <div class="tank-layout">
+                        <div class="tank-visual-col">
+                            <div class="tank-scale" aria-hidden="true">
+                                <span class="scale-mark scale-mark--100">100%</span>
+                                <span class="scale-mark scale-mark--75">75%</span>
+                                <span class="scale-mark scale-mark--50">50%</span>
+                                <span class="scale-mark scale-mark--25">25%</span>
+                                <span class="scale-mark scale-mark--0">0%</span>
                             </div>
-                            <!-- Cilindro de alta definición con ondas SVG multicapa -->
-                            <div class="tank-cylinder" id="tank-cylinder">
-                                <div class="tank-glass-glare"></div>
+
+                            <div class="tank-vessel" id="tank-cylinder">
                                 <div class="tank-water-wrapper" id="tank-water-wrapper" style="height: 0%;">
-                                    <svg class="tank-svg-waves" viewBox="0 0 120 28" preserveAspectRatio="none">
-                                        <defs>
-                                            <linearGradient id="wave-grad-front" x1="0" y1="0" x2="0" y2="1">
-                                                <stop offset="0%" stop-color="#38bdf8" stop-opacity="0.95"/>
-                                                <stop offset="100%" stop-color="#0284c7" stop-opacity="1"/>
-                                            </linearGradient>
-                                            <linearGradient id="wave-grad-back" x1="0" y1="0" x2="0" y2="1">
-                                                <stop offset="0%" stop-color="#bae6fd" stop-opacity="0.6"/>
-                                                <stop offset="100%" stop-color="#0369a1" stop-opacity="0.75"/>
-                                            </linearGradient>
-                                        </defs>
-                                        <path class="wave-back" fill="url(#wave-grad-back)" d="M0,14 C20,6 40,22 60,14 C80,6 100,22 120,14 L120,28 L0,28 Z" />
-                                        <path class="wave-front" fill="url(#wave-grad-front)" d="M0,14 C30,22 50,6 70,14 C90,22 110,6 120,14 L120,28 L0,28 Z" />
+                                    <svg class="tank-svg-waves" viewBox="0 0 120 18" preserveAspectRatio="none">
+                                        <path class="wave-back" d="M0,9 C20,3 40,15 60,9 C80,3 100,15 120,9 L120,18 L0,18 Z" />
+                                        <path class="wave-front" d="M0,9 C30,15 50,3 70,9 C90,15 110,3 120,9 L120,18 L0,18 Z" />
                                     </svg>
-                                    <div class="tank-water-body">
-                                        <div class="water-bubble b1"></div>
-                                        <div class="water-bubble b2"></div>
-                                        <div class="water-bubble b3"></div>
-                                    </div>
+                                    <div class="tank-water-body"></div>
                                 </div>
                                 <div class="tank-level-cursor" id="tank-level-cursor" style="bottom: 0%;"></div>
                             </div>
-                            <!-- Métricas de volumen en Litros y Metros Cúbicos (Semana 3) -->
-                            <div class="tank-stats">
-                                <div class="tank-metric-hero">
-                                    <span class="metric-hero-val" id="tank-percent-value">-- %</span>
-                                    <span class="metric-hero-label">Capacidad Actual</span>
+                        </div>
+
+                        <div class="tank-data-col">
+                            <div class="hero-metric">
+                                <span class="hero-value" id="tank-percent-value">-- %</span>
+                                <span class="hero-caption">Capacidad ocupada</span>
+                            </div>
+
+                            <div class="volume-pair">
+                                <div class="volume-item">
+                                    <span class="vol-label">Litros</span>
+                                    <strong class="vol-num" id="tank-vol-litros">-- L</strong>
                                 </div>
-                                <div class="tank-volume-badge-row">
-                                    <div class="volume-badge volume-badge--litros">
-                                        <span class="badge-lbl">Litros (L)</span>
-                                        <strong id="tank-vol-litros">-- L</strong>
-                                    </div>
-                                    <div class="volume-badge volume-badge--m3">
-                                        <span class="badge-lbl">Volumen (m³)</span>
-                                        <strong id="tank-vol-m3">-- m³</strong>
-                                    </div>
-                                </div>
-                                <div class="tank-details-grid">
-                                    <div class="detail-cell">
-                                        <span class="detail-name">Columna de Agua:</span>
-                                        <strong class="detail-val" id="tank-height-val">-- cm</strong>
-                                    </div>
-                                    <div class="detail-cell">
-                                        <span class="detail-name">Capacidad Total:</span>
-                                        <strong class="detail-val">5,000 L (5.0 m³)</strong>
-                                    </div>
-                                    <div class="detail-cell">
-                                        <span class="detail-name">Autonomía Est.:</span>
-                                        <strong class="detail-val" id="tank-autonomy-val">-- h</strong>
-                                    </div>
-                                    <div class="detail-cell">
-                                        <span class="detail-name">Disponible:</span>
-                                        <strong class="detail-val" id="tank-remaining-val">-- L</strong>
-                                    </div>
+                                <div class="volume-item">
+                                    <span class="vol-label">Metros³</span>
+                                    <strong class="vol-num" id="tank-vol-m3">-- m³</strong>
                                 </div>
                             </div>
+
+                            <dl class="spec-list">
+                                <div class="spec-row">
+                                    <dt>Columna</dt>
+                                    <dd id="tank-height-val">-- cm</dd>
+                                </div>
+                                <div class="spec-row">
+                                    <dt>Capacidad nominal</dt>
+                                    <dd>5,000 L (5.0 m³)</dd>
+                                </div>
+                                <div class="spec-row">
+                                    <dt>Espacio libre</dt>
+                                    <dd id="tank-remaining-val">-- L</dd>
+                                </div>
+                                <div class="spec-row">
+                                    <dt>Autonomía est.</dt>
+                                    <dd id="tank-autonomy-val">-- h</dd>
+                                </div>
+                            </dl>
                         </div>
                     </div>
+                </article>
 
-                    <!-- Contenedor Manómetro Radial de Presión -->
-                    <div class="telemetry-card telemetry-card--gauge">
-                        <div class="card-top">
-                            <span class="card-caption">Presión en Red Principal</span>
-                            <span class="card-status-pill card-status-pill--safe" id="pressure-status-pill">Presión Segura</span>
-                        </div>
-                        <div class="gauge-box">
-                            <div class="radial-gauge" id="gauge-pressure">
-                                <div class="gauge-arc gauge-arc--pressure"></div>
-                                <div class="gauge-center">
-                                    <div class="gauge-needle" id="gauge-needle-pressure" style="transform: rotate(-90deg);"></div>
-                                    <div class="gauge-cap"></div>
-                                </div>
-                            </div>
-                            <div class="gauge-readout">
-                                <span class="gauge-number" id="gauge-pressure-num">--</span>
-                                <span class="gauge-unit">PSI</span>
-                            </div>
-                            <div class="gauge-legend">
-                                <span class="legend-dot legend-dot--safe"></span> 30 - 80 Normal
-                                <span class="legend-dot legend-dot--warn"></span> 80 - 110 Prec.
-                                <span class="legend-dot legend-dot--danger"></span> &gt;110 Crítico
-                            </div>
-                        </div>
-                    </div>
+                <!-- Columna Derecha: Ledger Numérico + Instrumentos Analógicos -->
+                <div class="workbench-right">
 
-                    <!-- Contenedor Manómetro Radial de Caudal -->
-                    <div class="telemetry-card telemetry-card--gauge">
-                        <div class="card-top">
-                            <span class="card-caption">Caudal de Distribución</span>
-                            <span class="card-status-pill card-status-pill--flow" id="flow-status-pill">Flujo Constante</span>
+                    <!-- Tira de Lecturas Tabulares (Sin tarjetas iguales ni iconos circulares) -->
+                    <section class="panel panel--ledger" aria-label="Lecturas instantáneas">
+                        <div class="ledger-grid">
+                            <div class="ledger-cell">
+                                <span class="ledger-label">Altura</span>
+                                <strong class="ledger-value" id="stat-nivel">--</strong>
+                                <span class="ledger-unit">cm</span>
+                            </div>
+                            <div class="ledger-cell">
+                                <span class="ledger-label">Presión</span>
+                                <strong class="ledger-value" id="stat-presion">--</strong>
+                                <span class="ledger-unit">PSI</span>
+                            </div>
+                            <div class="ledger-cell">
+                                <span class="ledger-label">Caudal</span>
+                                <strong class="ledger-value" id="stat-caudal">--</strong>
+                                <span class="ledger-unit">L/min</span>
+                            </div>
+                            <div class="ledger-cell">
+                                <span class="ledger-label">Temp.</span>
+                                <strong class="ledger-value" id="stat-temperatura">--</strong>
+                                <span class="ledger-unit">°C</span>
+                            </div>
+                            <div class="ledger-cell">
+                                <span class="ledger-label">Extractor</span>
+                                <div class="ledger-status" id="stat-extractor">--</div>
+                                <span class="ledger-unit">0/1</span>
+                            </div>
+                            <div class="ledger-cell">
+                                <span class="ledger-label">Muestras</span>
+                                <strong class="ledger-value" id="stat-total">--</strong>
+                                <span class="ledger-unit">regs</span>
+                            </div>
+                            <div class="ledger-cell ledger-cell--wide">
+                                <span class="ledger-label">Última lectura</span>
+                                <strong class="ledger-value ledger-value--sm" id="stat-update">--</strong>
+                                <span class="ledger-unit" id="stat-refresh">Ciclo 30s</span>
+                            </div>
                         </div>
-                        <div class="gauge-box">
-                            <div class="radial-gauge" id="gauge-caudal">
-                                <div class="gauge-arc gauge-arc--caudal"></div>
-                                <div class="gauge-center">
-                                    <div class="gauge-needle" id="gauge-needle-caudal" style="transform: rotate(-90deg);"></div>
-                                    <div class="gauge-cap"></div>
-                                </div>
-                            </div>
-                            <div class="gauge-readout">
-                                <span class="gauge-number" id="gauge-caudal-num">--</span>
-                                <span class="gauge-unit">L/min</span>
-                            </div>
-                            <div class="gauge-legend">
-                                <span class="legend-dot legend-dot--safe"></span> 5 - 20 Normal
-                                <span class="legend-dot legend-dot--danger"></span> &gt;25 L/min Excesivo
-                            </div>
-                        </div>
-                    </div>
+                    </section>
 
-                    <!-- Contenedor Extractor y Ambiente Dinámico (Semana 3) -->
-                    <div class="telemetry-card telemetry-card--extractor">
-                        <div class="card-top">
-                            <div class="card-title-group">
-                                <span class="card-caption">Ventilación Forzada de Caseta</span>
-                                <span class="card-subcaption">Termostato Automático</span>
+                    <!-- Fila de Instrumentos: Manómetros y Extractor -->
+                    <div class="instruments-grid">
+                        <!-- Manómetro Presión -->
+                        <article class="panel panel--instrument">
+                            <div class="panel-head panel-head--compact">
+                                <span class="panel-caption">Presión en red</span>
+                                <span class="status-tag status-tag--ok" id="pressure-status-pill">Normal</span>
                             </div>
-                            <span class="card-status-pill" id="extractor-status-pill">En Espera</span>
-                        </div>
-                        <div class="extractor-box">
-                            <div class="extractor-turbine-frame" id="extractor-turbine-frame">
-                                <div class="extractor-led-pulse" id="extractor-led-pulse"></div>
-                                <svg class="extractor-fan-icon" id="extractor-fan-svg" viewBox="0 0 100 100" width="76" height="76">
-                                    <circle cx="50" cy="50" r="46" fill="none" stroke="currentColor" stroke-width="2.5" stroke-dasharray="4 2" opacity="0.35"/>
-                                    <g id="fan-rotor-blades" class="fan-rotor-group">
-                                        <!-- Aspa 1 -->
-                                        <path d="M50,50 C44,30 34,16 48,8 C57,16 55,30 50,50 Z" fill="currentColor"/>
-                                        <!-- Aspa 2 -->
-                                        <path d="M50,50 C70,44 84,34 92,48 C84,57 70,55 50,50 Z" fill="currentColor"/>
-                                        <!-- Aspa 3 -->
-                                        <path d="M50,50 C56,70 66,84 52,92 C43,84 45,70 50,50 Z" fill="currentColor"/>
-                                        <!-- Aspa 4 -->
-                                        <path d="M50,50 C30,56 16,66 8,52 C16,43 30,45 50,50 Z" fill="currentColor"/>
-                                        <!-- Núcleo central -->
-                                        <circle cx="50" cy="50" r="11" fill="#1e293b"/>
-                                        <circle cx="50" cy="50" r="4.5" fill="#38bdf8"/>
-                                    </g>
-                                </svg>
-                                <!-- Flechas de flujo de extracción -->
-                                <div class="airflow-indicator" id="airflow-indicator">
-                                    <span></span><span></span><span></span>
+                            <div class="gauge-wrap">
+                                <div class="radial-gauge" id="gauge-pressure">
+                                    <div class="gauge-arc gauge-arc--pressure"></div>
+                                    <div class="gauge-center">
+                                        <div class="gauge-needle" id="gauge-needle-pressure" style="transform: rotate(-90deg);"></div>
+                                        <div class="gauge-cap"></div>
+                                    </div>
+                                </div>
+                                <div class="gauge-readout">
+                                    <strong class="gauge-number" id="gauge-pressure-num">--</strong>
+                                    <span class="gauge-unit">PSI</span>
+                                </div>
+                                <div class="gauge-range">30–80 normal · &gt;110 crítico</div>
+                            </div>
+                        </article>
+
+                        <!-- Manómetro Caudal -->
+                        <article class="panel panel--instrument">
+                            <div class="panel-head panel-head--compact">
+                                <span class="panel-caption">Caudal de salida</span>
+                                <span class="status-tag status-tag--accent" id="flow-status-pill">Activo</span>
+                            </div>
+                            <div class="gauge-wrap">
+                                <div class="radial-gauge" id="gauge-caudal">
+                                    <div class="gauge-arc gauge-arc--caudal"></div>
+                                    <div class="gauge-center">
+                                        <div class="gauge-needle" id="gauge-needle-caudal" style="transform: rotate(-90deg);"></div>
+                                        <div class="gauge-cap"></div>
+                                    </div>
+                                </div>
+                                <div class="gauge-readout">
+                                    <strong class="gauge-number" id="gauge-caudal-num">--</strong>
+                                    <span class="gauge-unit">L/min</span>
+                                </div>
+                                <div class="gauge-range">5–20 óptimo · &gt;25 exceso</div>
+                            </div>
+                        </article>
+
+                        <!-- Ventilación & Termostato -->
+                        <article class="panel panel--instrument">
+                            <div class="panel-head panel-head--compact">
+                                <span class="panel-caption">Ventilación caseta</span>
+                                <span class="status-tag" id="extractor-status-pill">En espera</span>
+                            </div>
+                            <div class="extractor-wrap">
+                                <div class="extractor-housing" id="extractor-turbine-frame">
+                                    <div class="extractor-led" id="extractor-led-pulse"></div>
+                                    <svg class="extractor-svg" id="extractor-fan-svg" viewBox="0 0 100 100" width="60" height="60">
+                                        <circle cx="50" cy="50" r="46" fill="none" stroke="currentColor" stroke-width="2" opacity="0.25"/>
+                                        <g id="fan-rotor-blades" class="fan-rotor-group">
+                                            <path d="M50,50 C44,30 34,16 48,8 C57,16 55,30 50,50 Z" fill="currentColor"/>
+                                            <path d="M50,50 C70,44 84,34 92,48 C84,57 70,55 50,50 Z" fill="currentColor"/>
+                                            <path d="M50,50 C56,70 66,84 52,92 C43,84 45,70 50,50 Z" fill="currentColor"/>
+                                            <path d="M50,50 C30,56 16,66 8,52 C16,43 30,45 50,50 Z" fill="currentColor"/>
+                                            <circle cx="50" cy="50" r="9" fill="var(--color-bg)"/>
+                                            <circle cx="50" cy="50" r="3.5" fill="var(--color-accent)"/>
+                                        </g>
+                                    </svg>
+                                    <div class="airflow-indicator" id="airflow-indicator">
+                                        <span></span><span></span><span></span>
+                                    </div>
+                                </div>
+                                <div class="extractor-meta">
+                                    <div class="extractor-state" id="extractor-state-text">APAGADO</div>
+                                    <div class="extractor-temp">
+                                        Cabina: <strong id="extractor-temp-val">-- °C</strong>
+                                    </div>
+                                    <div class="temp-bar">
+                                        <div class="temp-bar-fill" id="temp-progress-fill" style="width: 40%;"></div>
+                                    </div>
+                                    <div class="extractor-note" id="extractor-hint">Disparo: &ge; 28.0 °C</div>
                                 </div>
                             </div>
-                            <div class="extractor-details">
-                                <div class="extractor-state-text" id="extractor-state-text">Extractor: APAGADO</div>
-                                <div class="extractor-temp-reading">
-                                    <span>Temp. Cabina:</span>
-                                    <strong id="extractor-temp-val">-- °C</strong>
-                                </div>
-                                <div class="temp-progress-bar">
-                                    <div class="temp-progress-fill" id="temp-progress-fill" style="width: 40%;"></div>
-                                </div>
-                                <div class="extractor-hint" id="extractor-hint">Umbral: Dispara automáticamente a partir de <strong>28.0 °C</strong></div>
-                            </div>
-                        </div>
+                        </article>
                     </div>
                 </div>
             </section>
 
-            <!-- Charts -->
-            <div class="charts-grid">
-                <div class="chart-card">
-                    <div class="chart-header">
-                        <h2 class="chart-title">
-                            <span class="chart-dot chart-dot--nivel"></span>
-                            Sensor de Altura / Nivel
-                        </h2>
-                        <span class="chart-badge chart-badge--nivel">Tiempo Real</span>
-                    </div>
-                    <div class="chart-body">
-                        <canvas id="nivelChart"></canvas>
-                    </div>
+            <!-- Gráficas de Tendencia Temporal -->
+            <section class="charts-section" aria-label="Tendencias históricas recientes">
+                <div class="section-bar">
+                    <h2 class="section-heading">Series Temporales Recientes</h2>
+                    <span class="section-meta">Últimos 10 registros</span>
                 </div>
-                <div class="chart-card">
-                    <div class="chart-header">
-                        <h2 class="chart-title">
-                            <span class="chart-dot chart-dot--presion"></span>
-                            Sensor de Presión
-                        </h2>
-                        <span class="chart-badge chart-badge--presion">Tiempo Real</span>
-                    </div>
-                    <div class="chart-body">
-                        <canvas id="presionChart"></canvas>
-                    </div>
+
+                <div class="charts-grid charts-grid--asymmetric">
+                    <article class="chart-card chart-card--featured">
+                        <div class="chart-head">
+                            <h3 class="chart-title">Altura del Tanque (cm)</h3>
+                            <span class="chart-tag">NIVEL</span>
+                        </div>
+                        <div class="chart-body">
+                            <canvas id="nivelChart"></canvas>
+                        </div>
+                    </article>
+
+                    <article class="chart-card">
+                        <div class="chart-head">
+                            <h3 class="chart-title">Presión en Tubería (PSI)</h3>
+                            <span class="chart-tag">PRESIÓN</span>
+                        </div>
+                        <div class="chart-body">
+                            <canvas id="presionChart"></canvas>
+                        </div>
+                    </article>
+
+                    <article class="chart-card">
+                        <div class="chart-head">
+                            <h3 class="chart-title">Caudal de Flujo (L/min)</h3>
+                            <span class="chart-tag">CAUDAL</span>
+                        </div>
+                        <div class="chart-body">
+                            <canvas id="caudalChart"></canvas>
+                        </div>
+                    </article>
+
+                    <article class="chart-card">
+                        <div class="chart-head">
+                            <h3 class="chart-title">Temperatura de Caseta (°C)</h3>
+                            <span class="chart-tag">AMBIENTE</span>
+                        </div>
+                        <div class="chart-body">
+                            <canvas id="temperaturaChart"></canvas>
+                        </div>
+                    </article>
                 </div>
-                <div class="chart-card">
-                    <div class="chart-header">
-                        <h2 class="chart-title">
-                            <span class="chart-dot chart-dot--caudal"></span>
-                            Sensor de Caudal
-                        </h2>
-                        <span class="chart-badge chart-badge--caudal">Tiempo Real</span>
-                    </div>
-                    <div class="chart-body">
-                        <canvas id="caudalChart"></canvas>
-                    </div>
-                </div>
-                <div class="chart-card">
-                    <div class="chart-header">
-                        <h2 class="chart-title">
-                            <span class="chart-dot chart-dot--temperatura"></span>
-                            Sensor de Temperatura
-                        </h2>
-                        <span class="chart-badge chart-badge--temperatura">Tiempo Real</span>
-                    </div>
-                    <div class="chart-body">
-                        <canvas id="temperaturaChart"></canvas>
-                    </div>
-                </div>
-            </div>
+            </section>
 
         </section>
 
-        <!-- ─── Historical View ─── -->
+        <!-- ─── Vista: Histórico ─── -->
         <section class="view" id="view-historico">
-            <div class="section-header">
-                <h1 class="section-title">Datos Históricos</h1>
-                <p class="section-subtitle">Consulta y filtra registros anteriores de los sensores</p>
+            <div class="section-bar">
+                <div>
+                    <h1 class="section-heading">Archivo Histórico</h1>
+                    <p class="section-sub">Consulta, filtrado temporal y exportación de lecturas</p>
+                </div>
             </div>
 
-            <!-- Filters -->
+            <!-- Barra de Filtros -->
             <div class="filter-bar">
                 <div class="filter-presets">
                     <button class="filter-btn active" data-filter="all" id="filter-all">Todos</button>
@@ -475,74 +465,55 @@
                         <label for="date-to">Hasta</label>
                         <input type="date" id="date-to" class="date-input">
                     </div>
-                    <button class="filter-btn filter-btn--apply" id="filter-apply">Aplicar</button>
+                    <button class="btn btn--primary btn--sm" id="filter-apply">Aplicar</button>
                 </div>
-                <button class="export-btn" id="export-csv">
-                    <svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
-                        <path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/>
-                        <polyline points="7 10 12 15 17 10"/>
-                        <line x1="12" y1="15" x2="12" y2="3"/>
-                    </svg>
-                    Exportar CSV
-                </button>
+                <button class="btn btn--secondary btn--sm" id="export-csv">Exportar CSV</button>
             </div>
 
-            <!-- Filtered Charts -->
+            <!-- Gráficas Filtradas -->
             <div class="charts-grid">
-                <div class="chart-card">
-                    <div class="chart-header">
-                        <h2 class="chart-title">
-                            <span class="chart-dot chart-dot--nivel"></span>
-                            Altura / Nivel — Histórico
-                        </h2>
-                        <span class="chart-badge" id="filter-badge-nivel">Todos</span>
+                <article class="chart-card">
+                    <div class="chart-head">
+                        <h2 class="chart-title">Altura — Histórico</h2>
+                        <span class="chart-tag" id="filter-badge-nivel">Todos</span>
                     </div>
                     <div class="chart-body">
                         <canvas id="nivelHistChart"></canvas>
                     </div>
-                </div>
-                <div class="chart-card">
-                    <div class="chart-header">
-                        <h2 class="chart-title">
-                            <span class="chart-dot chart-dot--presion"></span>
-                            Presión — Histórico
-                        </h2>
-                        <span class="chart-badge" id="filter-badge-presion">Todos</span>
+                </article>
+                <article class="chart-card">
+                    <div class="chart-head">
+                        <h2 class="chart-title">Presión — Histórico</h2>
+                        <span class="chart-tag" id="filter-badge-presion">Todos</span>
                     </div>
                     <div class="chart-body">
                         <canvas id="presionHistChart"></canvas>
                     </div>
-                </div>
-                <div class="chart-card">
-                    <div class="chart-header">
-                        <h2 class="chart-title">
-                            <span class="chart-dot chart-dot--caudal"></span>
-                            Caudal — Histórico
-                        </h2>
-                        <span class="chart-badge" id="filter-badge-caudal">Todos</span>
+                </article>
+                <article class="chart-card">
+                    <div class="chart-head">
+                        <h2 class="chart-title">Caudal — Histórico</h2>
+                        <span class="chart-tag" id="filter-badge-caudal">Todos</span>
                     </div>
                     <div class="chart-body">
                         <canvas id="caudalHistChart"></canvas>
                     </div>
-                </div>
-                <div class="chart-card">
-                    <div class="chart-header">
-                        <h2 class="chart-title">
-                            <span class="chart-dot chart-dot--temperatura"></span>
-                            Temperatura — Histórico
-                        </h2>
-                        <span class="chart-badge" id="filter-badge-temperatura">Todos</span>
+                </article>
+                <article class="chart-card">
+                    <div class="chart-head">
+                        <h2 class="chart-title">Temperatura — Histórico</h2>
+                        <span class="chart-tag" id="filter-badge-temperatura">Todos</span>
                     </div>
                     <div class="chart-body">
                         <canvas id="temperaturaHistChart"></canvas>
                     </div>
-                </div>
+                </article>
             </div>
 
-            <!-- Data Table -->
+            <!-- Tabla Técnica -->
             <div class="table-container">
-                <div class="table-header">
-                    <h2 class="table-title">Registros de Sensores</h2>
+                <div class="table-head">
+                    <h2 class="table-title">Bitácora de Registros</h2>
                     <span class="table-count" id="table-count">0 registros</span>
                 </div>
                 <div class="table-wrapper">
@@ -554,24 +525,17 @@
                                 <th>Presión</th>
                                 <th>Caudal</th>
                                 <th>Temperatura</th>
-                                <th>Estado Extractor</th>
+                                <th>Extractor</th>
                                 <th>Fecha y Hora</th>
                             </tr>
                         </thead>
                         <tbody id="table-body">
-                            <!-- Rows inserted dynamically by app.js -->
+                            <!-- Filas inyectadas por app.js -->
                         </tbody>
                     </table>
                 </div>
                 <div class="empty-state" id="empty-state" style="display: none;">
-                    <svg viewBox="0 0 24 24" width="48" height="48" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round">
-                        <path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"/>
-                        <polyline points="14 2 14 8 20 8"/>
-                        <line x1="16" y1="13" x2="8" y2="13"/>
-                        <line x1="16" y1="17" x2="8" y2="17"/>
-                        <polyline points="10 9 9 9 8 9"/>
-                    </svg>
-                    <p>No se encontraron registros para el rango seleccionado</p>
+                    <p>No existen registros en el rango de fechas seleccionado.</p>
                 </div>
             </div>
 
@@ -579,9 +543,12 @@
 
     </main>
 
-    <!-- ═══════════ Footer ═══════════ -->
+    <!-- ═══════════ Pie de Página ═══════════ -->
     <footer class="footer">
-        <p>AquaMonitor Dashboard &copy; 2026 — Proyecto Comunitarias</p>
+        <div class="footer-inner">
+            <span>AquaMonitor — Sistema de Telemetría Hídrica Comunitaria</span>
+            <span>Proyecto Comunitarias · 2026</span>
+        </div>
     </footer>
 
     <!-- ═══════════ Scripts ═══════════ -->

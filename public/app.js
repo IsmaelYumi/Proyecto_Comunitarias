@@ -27,11 +27,37 @@ const state = {
     caudalHist: null,
     temperaturaHist: null,
   },
+  theme: 'light',
+  isSimulatedLeak: false,
+  leakSimTimer: null,
+  simulatedReading: null,
+  healthStatus: 'normal',
   refreshTimer: null,
 };
 
 // ── DOM References ─────────────────────────────────
 const DOM = {
+  // Theme toggle (Semana 4 - UI/UX)
+  themeToggle: () => document.getElementById('theme-toggle'),
+
+  // Semáforo de salud & alertas de fugas (Semana 4)
+  systemHealthBanner: () => document.getElementById('system-health-banner'),
+  lightGreen: () => document.getElementById('light-green'),
+  lightYellow: () => document.getElementById('light-yellow'),
+  lightRed: () => document.getElementById('light-red'),
+  healthTag: () => document.getElementById('health-tag'),
+  healthDesc: () => document.getElementById('health-description'),
+  healthTimestamp: () => document.getElementById('health-timestamp'),
+  btnOpenEmergency: () => document.getElementById('btn-open-emergency-modal'),
+  btnSimulateLeak: () => document.getElementById('btn-simulate-leak'),
+
+  // Emergency Modal (Semana 4)
+  emergencyModal: () => document.getElementById('emergency-modal'),
+  emergencyModalClose: () => document.getElementById('emergency-modal-close'),
+  btnAckEmergency: () => document.getElementById('btn-ack-emergency'),
+  emergencyIncidentType: () => document.getElementById('emergency-incident-type'),
+  emergencyDiagnosticMsg: () => document.getElementById('emergency-diagnostic-msg'),
+
   // Loading & errors
   loadingOverlay: () => document.getElementById('loading-overlay'),
   errorBanner: () => document.getElementById('error-banner'),
@@ -120,7 +146,11 @@ async function fetchRegistros() {
 
     state.allData = data;
     state.error = null;
-    setConnectionStatus(true);
+    if (json.firebaseConnected === true || json.source === 'firebase') {
+      setConnectionStatus('firebase');
+    } else {
+      setConnectionStatus('mock');
+    }
     hideRetryModal();
 
     // Aplicar filtro actual
@@ -131,7 +161,7 @@ async function fetchRegistros() {
   } catch (error) {
     console.error('Error al obtener registros:', error);
     state.error = error.message;
-    setConnectionStatus(false);
+    setConnectionStatus('error');
     hideLoading();
     showRetryModal(error.message || 'No se pudo conectar con la API. Verifica que el servidor esté encendido.');
     return null;
@@ -350,51 +380,61 @@ function getFilterLabel(filter) {
 
 // ── Chart Management ───────────────────────────────
 
-const CHART_COLORS = {
-  nivel: {
-    line: '#3b82f6',
-    fill: 'rgba(59, 130, 246, 0.08)',
-    fillTop: 'rgba(59, 130, 246, 0.25)',
-    point: '#3b82f6',
-    pointHover: '#60a5fa',
-  },
-  presion: {
-    line: '#f59e0b',
-    fill: 'rgba(245, 158, 11, 0.08)',
-    fillTop: 'rgba(245, 158, 11, 0.25)',
-    point: '#f59e0b',
-    pointHover: '#fbbf24',
-  },
-  caudal: {
-    line: '#00a896',
-    fill: 'rgba(0, 168, 150, 0.08)',
-    fillTop: 'rgba(0, 168, 150, 0.25)',
-    point: '#00a896',
-    pointHover: '#02c39a',
-  },
-  temperatura: {
-    line: '#e74c3c',
-    fill: 'rgba(231, 76, 60, 0.08)',
-    fillTop: 'rgba(231, 76, 60, 0.25)',
-    point: '#e74c3c',
-    pointHover: '#ff6b6b',
-  },
-};
+function getChartPalette(theme) {
+  const isDark = theme === 'dark';
+  return {
+    nivel: {
+      line: isDark ? '#4d94ff' : '#0052cc',
+      fill: isDark ? 'rgba(77, 148, 255, 0.04)' : 'rgba(0, 82, 204, 0.04)',
+      fillTop: isDark ? 'rgba(77, 148, 255, 0.22)' : 'rgba(0, 82, 204, 0.18)',
+      point: isDark ? '#4d94ff' : '#0052cc',
+      pointHover: isDark ? '#75adff' : '#003e99',
+    },
+    presion: {
+      line: isDark ? '#fbbf24' : '#b45309',
+      fill: isDark ? 'rgba(251, 191, 36, 0.04)' : 'rgba(180, 83, 9, 0.04)',
+      fillTop: isDark ? 'rgba(251, 191, 36, 0.2)' : 'rgba(180, 83, 9, 0.16)',
+      point: isDark ? '#fbbf24' : '#b45309',
+      pointHover: isDark ? '#fcd34d' : '#92400e',
+    },
+    caudal: {
+      line: isDark ? '#34d399' : '#157f3d',
+      fill: isDark ? 'rgba(52, 211, 153, 0.04)' : 'rgba(21, 127, 61, 0.04)',
+      fillTop: isDark ? 'rgba(52, 211, 153, 0.2)' : 'rgba(21, 127, 61, 0.16)',
+      point: isDark ? '#34d399' : '#157f3d',
+      pointHover: isDark ? '#6ee7b7' : '#166534',
+    },
+    temperatura: {
+      line: isDark ? '#f87171' : '#c81e1e',
+      fill: isDark ? 'rgba(248, 113, 113, 0.04)' : 'rgba(200, 30, 30, 0.04)',
+      fillTop: isDark ? 'rgba(248, 113, 113, 0.2)' : 'rgba(200, 30, 30, 0.16)',
+      point: isDark ? '#f87171' : '#c81e1e',
+      pointHover: isDark ? '#fca5a5' : '#991b1b',
+    },
+  };
+}
 
 /**
  * Create a gradient fill for chart backgrounds.
  */
 function createGradient(ctx, canvas, colorTop, colorBottom) {
-  const gradient = ctx.createLinearGradient(0, 0, 0, canvas.height);
+  const height = canvas.height || 260;
+  const gradient = ctx.createLinearGradient(0, 0, 0, height);
   gradient.addColorStop(0, colorTop);
   gradient.addColorStop(1, colorBottom);
   return gradient;
 }
 
 /**
- * Build common Chart.js options for the dark theme.
+ * Build common Chart.js options adapted to current theme.
  */
 function getChartOptions(titleText) {
+  const isDark = state.theme === 'dark';
+  const gridColor = isDark ? '#2c323a' : '#e4e2da';
+  const tickColor = isDark ? '#9aa3ad' : '#575e66';
+  const tooltipBg = isDark ? '#21262c' : '#14171a';
+  const tooltipBorder = isDark ? '#2c323a' : '#14171a';
+
   return {
     responsive: true,
     maintainAspectRatio: false,
@@ -407,15 +447,15 @@ function getChartOptions(titleText) {
         display: false,
       },
       tooltip: {
-        backgroundColor: 'rgba(15, 23, 42, 0.95)',
-        titleColor: '#f1f5f9',
-        bodyColor: '#94a3b8',
-        borderColor: 'rgba(255, 255, 255, 0.1)',
+        backgroundColor: tooltipBg,
+        titleColor: '#f0f2f4',
+        bodyColor: '#d4d1c8',
+        borderColor: tooltipBorder,
         borderWidth: 1,
-        cornerRadius: 10,
-        padding: 12,
-        titleFont: { family: "'Inter', sans-serif", weight: '600', size: 13 },
-        bodyFont: { family: "'Inter', sans-serif", size: 12 },
+        cornerRadius: 4,
+        padding: 10,
+        titleFont: { family: "'Space Grotesk', sans-serif", weight: '700', size: 12 },
+        bodyFont: { family: "'JetBrains Mono', monospace", size: 12 },
         displayColors: false,
         callbacks: {
           title: (items) => items[0]?.label || '',
@@ -426,25 +466,25 @@ function getChartOptions(titleText) {
     scales: {
       x: {
         grid: {
-          color: 'rgba(0, 0, 0, 0.05)',
+          color: gridColor,
           drawBorder: false,
         },
         ticks: {
-          color: '#64748b',
-          font: { family: "'Inter', sans-serif", size: 10 },
-          maxRotation: 45,
-          maxTicksLimit: 12,
+          color: tickColor,
+          font: { family: "'JetBrains Mono', monospace", size: 10 },
+          maxRotation: 35,
+          maxTicksLimit: 10,
         },
         border: { display: false },
       },
       y: {
         grid: {
-          color: 'rgba(0, 0, 0, 0.05)',
+          color: gridColor,
           drawBorder: false,
         },
         ticks: {
-          color: '#64748b',
-          font: { family: "'Inter', sans-serif", size: 11 },
+          color: tickColor,
+          font: { family: "'JetBrains Mono', monospace", size: 10 },
           padding: 8,
         },
         border: { display: false },
@@ -452,13 +492,13 @@ function getChartOptions(titleText) {
       },
     },
     animation: {
-      duration: 800,
-      easing: 'easeInOutQuart',
+      duration: 500,
+      easing: 'easeOutQuart',
     },
     elements: {
       point: {
-        radius: 3,
-        hoverRadius: 6,
+        radius: 2.5,
+        hoverRadius: 5,
         hitRadius: 8,
       },
     },
@@ -484,14 +524,16 @@ function getFieldValue(r, metric) {
 /**
  * Create a new Chart.js line chart instance.
  */
-function createChart(canvasEl, metric, colorScheme, data) {
+function createChart(canvasEl, metric, schemeKey, data) {
   const ctx = canvasEl.getContext('2d');
+  const palette = getChartPalette(state.theme);
+  const colorScheme = palette[schemeKey];
   const gradient = createGradient(ctx, canvasEl, colorScheme.fillTop, colorScheme.fill);
 
   const labels = data.map(r => formatChartLabel(r.createdAt));
   const values = data.map(r => getFieldValue(r, metric));
 
-  return new Chart(ctx, {
+  const chart = new Chart(ctx, {
     type: 'line',
     data: {
       labels,
@@ -503,31 +545,38 @@ function createChart(canvasEl, metric, colorScheme, data) {
         pointBackgroundColor: colorScheme.point,
         pointBorderColor: 'transparent',
         pointHoverBackgroundColor: colorScheme.pointHover,
-        pointHoverBorderColor: '#fff',
+        pointHoverBorderColor: state.theme === 'dark' ? '#181c20' : '#ffffff',
         pointHoverBorderWidth: 2,
-        borderWidth: 2.5,
-        tension: 0.4,
+        borderWidth: 2,
+        tension: 0.25,
         fill: true,
       }],
     },
     options: getChartOptions(metric),
   });
+  chart._schemeKey = schemeKey;
+  return chart;
 }
 
 /**
  * Update an existing chart with new data.
  */
-function updateChart(chart, metric, colorScheme, data) {
+function updateChart(chart, metric, schemeKey, data) {
   if (!chart) return;
 
   const canvas = chart.canvas;
   const ctx = canvas.getContext('2d');
+  const palette = getChartPalette(state.theme);
+  const colorScheme = palette[schemeKey];
   const gradient = createGradient(ctx, canvas, colorScheme.fillTop, colorScheme.fill);
 
   chart.data.labels = data.map(r => formatChartLabel(r.createdAt));
   chart.data.datasets[0].data = data.map(r => getFieldValue(r, metric));
+  chart.data.datasets[0].borderColor = colorScheme.line;
+  chart.data.datasets[0].pointBackgroundColor = colorScheme.point;
+  chart.data.datasets[0].pointHoverBackgroundColor = colorScheme.pointHover;
   chart.data.datasets[0].backgroundColor = gradient;
-  chart.update('none'); // Skip animation on data update for performance
+  chart.update('none');
 }
 
 /**
@@ -544,51 +593,35 @@ function initCharts() {
   const caudalHistCanvas = DOM.caudalHistCanvas();
   const temperaturaHistCanvas = DOM.temperaturaHistCanvas();
 
-  if (nivelCanvas) {
-    state.charts.nivel = createChart(nivelCanvas, 'Altura', CHART_COLORS.nivel, []);
-  }
-  if (presionCanvas) {
-    state.charts.presion = createChart(presionCanvas, 'Presión', CHART_COLORS.presion, []);
-  }
-  if (caudalCanvas) {
-    state.charts.caudal = createChart(caudalCanvas, 'Caudal', CHART_COLORS.caudal, []);
-  }
-  if (temperaturaCanvas) {
-    state.charts.temperatura = createChart(temperaturaCanvas, 'Temperatura', CHART_COLORS.temperatura, []);
-  }
+  if (nivelCanvas) state.charts.nivel = createChart(nivelCanvas, 'Altura', 'nivel', []);
+  if (presionCanvas) state.charts.presion = createChart(presionCanvas, 'Presión', 'presion', []);
+  if (caudalCanvas) state.charts.caudal = createChart(caudalCanvas, 'Caudal', 'caudal', []);
+  if (temperaturaCanvas) state.charts.temperatura = createChart(temperaturaCanvas, 'Temperatura', 'temperatura', []);
 
-  if (nivelHistCanvas) {
-    state.charts.nivelHist = createChart(nivelHistCanvas, 'Altura', CHART_COLORS.nivel, []);
-  }
-  if (presionHistCanvas) {
-    state.charts.presionHist = createChart(presionHistCanvas, 'Presión', CHART_COLORS.presion, []);
-  }
-  if (caudalHistCanvas) {
-    state.charts.caudalHist = createChart(caudalHistCanvas, 'Caudal', CHART_COLORS.caudal, []);
-  }
-  if (temperaturaHistCanvas) {
-    state.charts.temperaturaHist = createChart(temperaturaHistCanvas, 'Temperatura', CHART_COLORS.temperatura, []);
-  }
+  if (nivelHistCanvas) state.charts.nivelHist = createChart(nivelHistCanvas, 'Altura', 'nivel', []);
+  if (presionHistCanvas) state.charts.presionHist = createChart(presionHistCanvas, 'Presión', 'presion', []);
+  if (caudalHistCanvas) state.charts.caudalHist = createChart(caudalHistCanvas, 'Caudal', 'caudal', []);
+  if (temperaturaHistCanvas) state.charts.temperaturaHist = createChart(temperaturaHistCanvas, 'Temperatura', 'temperatura', []);
 }
 
 /**
  * Update dashboard charts with all data (real-time view).
  */
 function updateDashboardCharts() {
-  updateChart(state.charts.nivel, 'Altura', CHART_COLORS.nivel, state.allData);
-  updateChart(state.charts.presion, 'Presión', CHART_COLORS.presion, state.allData);
-  updateChart(state.charts.caudal, 'Caudal', CHART_COLORS.caudal, state.allData);
-  updateChart(state.charts.temperatura, 'Temperatura', CHART_COLORS.temperatura, state.allData);
+  updateChart(state.charts.nivel, 'Altura', 'nivel', state.allData);
+  updateChart(state.charts.presion, 'Presión', 'presion', state.allData);
+  updateChart(state.charts.caudal, 'Caudal', 'caudal', state.allData);
+  updateChart(state.charts.temperatura, 'Temperatura', 'temperatura', state.allData);
 }
 
 /**
  * Update historical charts with filtered data.
  */
 function updateHistoricalCharts() {
-  updateChart(state.charts.nivelHist, 'Altura', CHART_COLORS.nivel, state.filteredData);
-  updateChart(state.charts.presionHist, 'Presión', CHART_COLORS.presion, state.filteredData);
-  updateChart(state.charts.caudalHist, 'Caudal', CHART_COLORS.caudal, state.filteredData);
-  updateChart(state.charts.temperaturaHist, 'Temperatura', CHART_COLORS.temperatura, state.filteredData);
+  updateChart(state.charts.nivelHist, 'Altura', 'nivel', state.filteredData);
+  updateChart(state.charts.presionHist, 'Presión', 'presion', state.filteredData);
+  updateChart(state.charts.caudalHist, 'Caudal', 'caudal', state.filteredData);
+  updateChart(state.charts.temperaturaHist, 'Temperatura', 'temperatura', state.filteredData);
 }
 
 
@@ -596,8 +629,10 @@ function updateHistoricalCharts() {
 
 function updateStats() {
   const data = state.allData;
+  const emptyBanner = document.getElementById('dashboard-empty-state');
 
-  if (data.length === 0) {
+  if (data.length === 0 && !state.isSimulatedLeak) {
+    if (emptyBanner) emptyBanner.style.display = 'block';
     if (DOM.statNivel()) DOM.statNivel().textContent = '--';
     if (DOM.statPresion()) DOM.statPresion().textContent = '--';
     if (DOM.statCaudal()) DOM.statCaudal().textContent = '--';
@@ -608,14 +643,25 @@ function updateStats() {
     return;
   }
 
-  // Latest record (data is sorted asc, so last element is newest)
-  const latest = data[data.length - 1];
+  if (emptyBanner) emptyBanner.style.display = 'none';
 
-  const alturaVal = Number(latest.altura ?? latest.nivel ?? 0);
-  const presionVal = Number(latest.presion ?? 0);
-  const caudalVal = Number(latest.caudal ?? 0);
-  const tempVal = Number(latest.temperatura ?? 0);
-  const estadoExt = Number(latest.estadoExtractor ?? 0);
+  // Si hay simulación activa, renderizar la lectura simulada sin alterar los datos reales
+  const latest = (state.isSimulatedLeak && state.simulatedReading)
+    ? state.simulatedReading
+    : data[data.length - 1];
+
+  if (DOM.statTotal()) DOM.statTotal().textContent = data.length.toLocaleString('es-MX');
+  renderTelemetryDisplay(latest);
+}
+
+function renderTelemetryDisplay(record) {
+  if (!record) return;
+
+  const alturaVal = Number(record.altura ?? record.nivel ?? 0);
+  const presionVal = Number(record.presion ?? 0);
+  const caudalVal = Number(record.caudal ?? 0);
+  const tempVal = Number(record.temperatura ?? 0);
+  const estadoExt = Number(record.estadoExtractor ?? 0);
 
   if (DOM.statNivel()) DOM.statNivel().textContent = alturaVal.toFixed(2);
   if (DOM.statPresion()) DOM.statPresion().textContent = presionVal.toFixed(2);
@@ -631,23 +677,25 @@ function updateStats() {
     `;
   }
 
-  if (DOM.statTotal()) DOM.statTotal().textContent = data.length.toLocaleString('es-MX');
-
-  // Format the latest update time
-  const updateTime = new Date(latest.createdAt);
+  const updateTime = record.createdAt ? new Date(record.createdAt) : new Date();
   if (DOM.statUpdate()) {
-    DOM.statUpdate().textContent = updateTime.toLocaleString('es-MX', {
-      day: '2-digit',
-      month: '2-digit',
-      hour: '2-digit',
-      minute: '2-digit',
-      second: '2-digit',
-      hour12: false,
-    });
+    DOM.statUpdate().textContent = state.isSimulatedLeak
+      ? 'SIMULACIÓN EN VIVO'
+      : updateTime.toLocaleString('es-MX', {
+          day: '2-digit',
+          month: '2-digit',
+          hour: '2-digit',
+          minute: '2-digit',
+          second: '2-digit',
+          hour12: false,
+        });
   }
 
-  // Refrescar componentes de telemetría visual dinámica (Semana 2 - UI/UX)
-  updateTelemetryVisuals(latest);
+  // Refrescar componentes visuales (Tanque SVG, Manómetros y Extractor)
+  updateTelemetryVisuals(record);
+
+  // Evaluar semáforo de salud general y detección de fugas
+  evaluateSystemHealth(record);
 }
 
 // ── Telemetría Dinámica Visual (Semana 3 — Tanque SVG, Litros/m³ & Extractor) ──
@@ -690,14 +738,14 @@ function updateTelemetryVisuals(latest) {
 
   if (tankPill) {
     if (percent < 25) {
-      tankPill.textContent = 'Nivel Crítico';
-      tankPill.className = 'card-status-pill card-status-pill--danger';
+      tankPill.textContent = 'Crítico';
+      tankPill.className = 'status-tag status-tag--danger';
     } else if (percent < 50) {
-      tankPill.textContent = 'Reserva Moderada';
-      tankPill.className = 'card-status-pill card-status-pill--warn';
+      tankPill.textContent = 'Reserva baja';
+      tankPill.className = 'status-tag status-tag--warn';
     } else {
-      tankPill.textContent = 'Nivel Óptimo';
-      tankPill.className = 'card-status-pill card-status-pill--optimal';
+      tankPill.textContent = 'Óptimo';
+      tankPill.className = 'status-tag status-tag--ok';
     }
   }
 
@@ -713,14 +761,14 @@ function updateTelemetryVisuals(latest) {
   if (numPressure) numPressure.textContent = presion.toFixed(1);
   if (pillPressure) {
     if (presion > 110) {
-      pillPressure.textContent = 'Alta Presión';
-      pillPressure.className = 'card-status-pill card-status-pill--danger';
+      pillPressure.textContent = 'Alta';
+      pillPressure.className = 'status-tag status-tag--danger';
     } else if (presion < 30 && percent > 20) {
-      pillPressure.textContent = 'Baja Presión';
-      pillPressure.className = 'card-status-pill card-status-pill--warn';
+      pillPressure.textContent = 'Baja';
+      pillPressure.className = 'status-tag status-tag--warn';
     } else {
-      pillPressure.textContent = 'Presión Normal';
-      pillPressure.className = 'card-status-pill card-status-pill--safe';
+      pillPressure.textContent = 'Normal';
+      pillPressure.className = 'status-tag status-tag--ok';
     }
   }
 
@@ -736,14 +784,14 @@ function updateTelemetryVisuals(latest) {
   if (numCaudal) numCaudal.textContent = caudal.toFixed(1);
   if (pillFlow) {
     if (caudal > 25) {
-      pillFlow.textContent = 'Flujo Excesivo';
-      pillFlow.className = 'card-status-pill card-status-pill--danger';
+      pillFlow.textContent = 'Exceso';
+      pillFlow.className = 'status-tag status-tag--danger';
     } else if (caudal > 0) {
-      pillFlow.textContent = 'Flujo Normal';
-      pillFlow.className = 'card-status-pill card-status-pill--flow';
+      pillFlow.textContent = 'Activo';
+      pillFlow.className = 'status-tag status-tag--accent';
     } else {
-      pillFlow.textContent = 'Sin Suministro';
-      pillFlow.className = 'card-status-pill card-status-pill--warn';
+      pillFlow.textContent = 'Sin flujo';
+      pillFlow.className = 'status-tag status-tag--warn';
     }
   }
 
@@ -760,7 +808,6 @@ function updateTelemetryVisuals(latest) {
 
   if (extractorTemp) extractorTemp.textContent = `${temp.toFixed(1)} °C`;
 
-  // Barra de progreso de temperatura ambiental (0 a 45 °C)
   if (tempProgressFill) {
     const tempPct = Math.min(100, Math.max(0, Math.round((temp / 45) * 100)));
     tempProgressFill.style.width = `${tempPct}%`;
@@ -768,9 +815,9 @@ function updateTelemetryVisuals(latest) {
 
   if (extractorHint) {
     if (temp >= 28.0) {
-      extractorHint.innerHTML = '<span style="color:var(--accent-danger);font-weight:700;">⚠️ Umbral superado (&gt; 28.0 °C)</span>: Ventilación forzada activa.';
+      extractorHint.innerHTML = '<span style="color:var(--color-danger);font-weight:700;">Umbral &ge; 28.0 °C superado</span>';
     } else {
-      extractorHint.innerHTML = 'Umbral: Dispara automáticamente a partir de <strong>28.0 °C</strong>';
+      extractorHint.textContent = 'Disparo: >= 28.0 °C';
     }
   }
 
@@ -779,21 +826,173 @@ function updateTelemetryVisuals(latest) {
     if (fanRotor) fanRotor.classList.add('fan-spinning-fast');
     if (ledPulse) ledPulse.classList.add('led-pulse-active');
     if (airflowInd) airflowInd.classList.add('airflow-active');
-    if (extractorText) extractorText.innerHTML = 'Extractor: <span class="badge-online">ACTIVO — EXTRACCIÓN</span>';
+    if (extractorText) extractorText.innerHTML = '<span class="badge-online">ENCENDIDO</span>';
     if (extractorPill) {
-      extractorPill.textContent = 'Activo (Forzado)';
-      extractorPill.className = 'card-status-pill card-status-pill--safe';
+      extractorPill.textContent = 'Activo';
+      extractorPill.className = 'status-tag status-tag--ok';
     }
   } else {
     if (fanFrame) fanFrame.classList.remove('fan-active');
     if (fanRotor) fanRotor.classList.remove('fan-spinning-fast');
     if (ledPulse) ledPulse.classList.remove('led-pulse-active');
     if (airflowInd) airflowInd.classList.remove('airflow-active');
-    if (extractorText) extractorText.innerHTML = 'Extractor: <span style="color:var(--text-muted);font-weight:600;">APAGADO (En reposo)</span>';
+    if (extractorText) extractorText.textContent = 'APAGADO';
     if (extractorPill) {
-      extractorPill.textContent = 'En Espera';
-      extractorPill.className = 'card-status-pill';
+      extractorPill.textContent = 'En espera';
+      extractorPill.className = 'status-tag';
     }
+  }
+}
+
+// ── Gestión de Temas (Modo Claro / Modo Oscuro — Semana 4) ──
+
+function initTheme() {
+  const savedTheme = localStorage.getItem('aquamonitor_theme');
+  const prefersDark = window.matchMedia && window.matchMedia('(prefers-color-scheme: dark)').matches;
+  const theme = savedTheme || (prefersDark ? 'dark' : 'light');
+  
+  applyTheme(theme);
+}
+
+function toggleTheme() {
+  const newTheme = state.theme === 'dark' ? 'light' : 'dark';
+  applyTheme(newTheme);
+}
+
+function applyTheme(theme) {
+  state.theme = theme;
+  document.documentElement.setAttribute('data-theme', theme);
+  localStorage.setItem('aquamonitor_theme', theme);
+
+  const toggleBtn = DOM.themeToggle();
+  if (toggleBtn) {
+    toggleBtn.setAttribute('title', theme === 'dark' ? 'Cambiar a modo claro' : 'Cambiar a modo oscuro');
+  }
+
+  updateChartsTheme(theme);
+}
+
+function updateChartsTheme(theme) {
+  const isDark = theme === 'dark';
+  const gridColor = isDark ? '#2c323a' : '#e4e2da';
+  const tickColor = isDark ? '#9aa3ad' : '#575e66';
+  const tooltipBg = isDark ? '#21262c' : '#14171a';
+  const tooltipBorder = isDark ? '#2c323a' : '#14171a';
+  const palette = getChartPalette(theme);
+
+  Object.values(state.charts).forEach(chart => {
+    if (!chart || !chart.options) return;
+
+    if (chart.options.scales?.x) {
+      chart.options.scales.x.grid.color = gridColor;
+      chart.options.scales.x.ticks.color = tickColor;
+    }
+    if (chart.options.scales?.y) {
+      chart.options.scales.y.grid.color = gridColor;
+      chart.options.scales.y.ticks.color = tickColor;
+    }
+    if (chart.options.plugins?.tooltip) {
+      chart.options.plugins.tooltip.backgroundColor = tooltipBg;
+      chart.options.plugins.tooltip.borderColor = tooltipBorder;
+    }
+
+    const scheme = palette[chart._schemeKey];
+    if (scheme && chart.data.datasets[0]) {
+      const ds = chart.data.datasets[0];
+      const ctx = chart.canvas.getContext('2d');
+      ds.borderColor = scheme.line;
+      ds.pointBackgroundColor = scheme.point;
+      ds.pointHoverBackgroundColor = scheme.pointHover;
+      ds.pointHoverBorderColor = isDark ? '#181c20' : '#ffffff';
+      ds.backgroundColor = createGradient(ctx, chart.canvas, scheme.fillTop, scheme.fill);
+    }
+
+    chart.update();
+  });
+}
+
+// ── Semáforo de Salud del Sistema y Detección de Fugas (Semana 4) ──
+
+function evaluateSystemHealth(latest) {
+  if (!latest) return;
+
+  const altura = Number(latest.altura ?? latest.nivel ?? 0);
+  const presion = Number(latest.presion ?? 0);
+  const caudal = Number(latest.caudal ?? 0);
+  const temp = Number(latest.temperatura ?? 0);
+  const percent = Math.min(100, Math.max(0, Math.round((altura / 100) * 100)));
+
+  const banner = DOM.systemHealthBanner();
+  const lightG = DOM.lightGreen();
+  const lightY = DOM.lightYellow();
+  const lightR = DOM.lightRed();
+  const tag = DOM.healthTag();
+  const desc = DOM.healthDesc();
+  const time = DOM.healthTimestamp();
+
+  if (!banner) return;
+
+  const isLeakDetected = state.isSimulatedLeak || (percent >= 50 && presion < 25 && caudal > 18);
+
+  let status = 'normal';
+  let messageTag = 'Operación normal';
+  let messageDesc = 'Parámetros de nivel, presión y caudal en rango nominal. Sin anomalías registradas.';
+
+  if (isLeakDetected) {
+    status = 'emergency';
+    messageTag = 'Alerta: Posible fuga en red';
+    messageDesc = `Tanque al ${percent}% con caída de presión (${presion.toFixed(1)} PSI) y caudal en ${caudal.toFixed(1)} L/min.`;
+  } else if (percent < 20 || presion > 120) {
+    status = 'emergency';
+    messageTag = percent < 20 ? 'Alerta: Nivel crítico' : 'Alerta: Sobrepresión en red';
+    messageDesc = percent < 20
+      ? `Reserva en ${percent}%. Menos de 1,000 L disponibles.`
+      : `Presión en ${presion.toFixed(1)} PSI supera el límite operativo.`;
+  } else if (percent < 45 || presion < 35 || temp > 28) {
+    status = 'warning';
+    messageTag = 'Precaución: Parámetros en observación';
+    const reasons = [];
+    if (percent < 45) reasons.push(`reserva al ${percent}%`);
+    if (presion < 35) reasons.push(`presión baja (${presion.toFixed(1)} PSI)`);
+    if (temp > 28) reasons.push(`cabina a ${temp.toFixed(1)} °C`);
+    messageDesc = 'Revisar: ' + reasons.join(', ') + '.';
+  }
+
+  state.healthStatus = status;
+
+  banner.className = `health-strip health-strip--${status}`;
+
+  if (lightG) lightG.classList.toggle('active', status === 'normal');
+  if (lightY) lightY.classList.toggle('active', status === 'warning');
+  if (lightR) lightR.classList.toggle('active', status === 'emergency');
+
+  if (tag) tag.textContent = messageTag;
+  if (desc) desc.textContent = messageDesc;
+  if (time) time.textContent = new Date().toLocaleTimeString('es-MX', { hour12: false });
+
+  const diagEl = DOM.emergencyDiagnosticMsg();
+  const typeEl = DOM.emergencyIncidentType();
+  if (diagEl) {
+    diagEl.innerHTML = isLeakDetected
+      ? `Tanque con <strong>${(percent * 50).toLocaleString('es-MX')} L (${percent}%)</strong>, presión caída a <strong>${presion.toFixed(1)} PSI</strong> y caudal de <strong>${caudal.toFixed(1)} L/min</strong>. Patrón compatible con rotura o fuga abierta en línea matriz.`
+      : `Lectura actual: nivel <strong>${percent}%</strong>, presión <strong>${presion.toFixed(1)} PSI</strong>, caudal <strong>${caudal.toFixed(1)} L/min</strong> y cabina a <strong>${temp.toFixed(1)} °C</strong>.`;
+  }
+  if (typeEl) {
+    typeEl.textContent = isLeakDetected ? 'ALERTA DE FUGA EN LÍNEA MATRIZ' : 'PROTOCOLO DE CONTINGENCIA HÍDRICA';
+  }
+}
+
+function openEmergencyModal() {
+  const modal = DOM.emergencyModal();
+  if (modal) {
+    modal.style.display = 'flex';
+  }
+}
+
+function closeEmergencyModal() {
+  const modal = DOM.emergencyModal();
+  if (modal) {
+    modal.style.display = 'none';
   }
 }
 
@@ -936,17 +1135,23 @@ function hideError() {
   if (banner) banner.style.display = 'none';
 }
 
-function setConnectionStatus(connected) {
+function setConnectionStatus(mode) {
   const statusEl = DOM.connectionStatus();
   const textEl = DOM.statusText();
-  if (statusEl) {
-    if (connected) {
-      statusEl.classList.remove('error');
-      if (textEl) textEl.textContent = 'Conectado';
-    } else {
-      statusEl.classList.add('error');
-      if (textEl) textEl.textContent = 'Sin conexión';
-    }
+  if (!statusEl) return;
+
+  statusEl.classList.remove('is-firebase', 'is-mock', 'error');
+
+  if (mode === 'firebase' || mode === true) {
+    statusEl.classList.add('is-firebase');
+    if (textEl) textEl.textContent = 'Firebase conectado';
+  } else if (mode === 'mock') {
+    statusEl.classList.add('is-mock');
+    statusEl.setAttribute('title', 'Sin conexión a Firebase — usando datos locales');
+    if (textEl) textEl.textContent = 'Local';
+  } else {
+    statusEl.classList.add('error');
+    if (textEl) textEl.textContent = 'Sin conexión API';
   }
 }
 
@@ -1053,8 +1258,121 @@ function setupEventListeners() {
     if (e.key === 'Escape') {
       hideError();
       hideRetryModal();
+      closeEmergencyModal();
     }
   });
+
+  // Selector de Modo Claro / Modo Oscuro (Semana 4 - UI/UX)
+  const themeBtn = DOM.themeToggle();
+  if (themeBtn) {
+    themeBtn.addEventListener('click', toggleTheme);
+  }
+
+  // Modal de Protocolos de Emergencia & Alertas (Semana 4)
+  const btnEmergency = DOM.btnOpenEmergency();
+  if (btnEmergency) {
+    btnEmergency.addEventListener('click', openEmergencyModal);
+  }
+
+  const closeEmergencyBtn = DOM.emergencyModalClose();
+  if (closeEmergencyBtn) {
+    closeEmergencyBtn.addEventListener('click', closeEmergencyModal);
+  }
+
+  const ackEmergencyBtn = DOM.btnAckEmergency();
+  if (ackEmergencyBtn) {
+    ackEmergencyBtn.addEventListener('click', closeEmergencyModal);
+  }
+
+  const emergModal = DOM.emergencyModal();
+  if (emergModal) {
+    emergModal.addEventListener('click', (e) => {
+      if (e.target === emergModal) {
+        closeEmergencyModal();
+      }
+    });
+  }
+
+  // Botón interactivo de simulación de fuga (animación visual sin mutar datos reales)
+  const btnSimLeak = DOM.btnSimulateLeak();
+  if (btnSimLeak) {
+    btnSimLeak.addEventListener('click', () => {
+      if (state.isSimulatedLeak) {
+        stopLeakSimulation();
+      } else {
+        startLeakSimulation();
+      }
+    });
+  }
+}
+
+function startLeakSimulation() {
+  stopLeakSimulation();
+  state.isSimulatedLeak = true;
+
+  const btn = DOM.btnSimulateLeak();
+  if (btn) {
+    btn.textContent = 'Restablecer normal';
+    btn.classList.add('active');
+  }
+
+  const base = state.allData.length > 0
+    ? state.allData[state.allData.length - 1]
+    : { altura: 74, presion: 65, caudal: 14, temperatura: 23, estadoExtractor: 0 };
+
+  let simAltura = Math.max(55, Number(base.altura ?? base.nivel ?? 74));
+  let simPresion = Number(base.presion ?? 65);
+  let simCaudal = Number(base.caudal ?? 14);
+  const simTemp = Number(base.temperatura ?? 23);
+
+  const stepSimulation = () => {
+    // Caída progresiva de presión hacia 14-18 PSI con oscilación realista
+    simPresion = simPresion > 18
+      ? Math.max(15.5, simPresion - (simPresion - 15.5) * 0.45)
+      : 15.5 + (Math.random() - 0.5) * 2.6;
+
+    // Aumento brusco de caudal hacia 26-28.5 L/min
+    simCaudal = simCaudal < 25.5
+      ? Math.min(27.8, simCaudal + (27.8 - simCaudal) * 0.45)
+      : 27.4 + (Math.random() - 0.5) * 1.4;
+
+    // Descenso gradual del nivel del tanque (sin bajar de 20 cm en la demo)
+    simAltura = Math.max(20, simAltura - 1.6);
+
+    state.simulatedReading = {
+      altura: Number(simAltura.toFixed(2)),
+      nivel: Number(simAltura.toFixed(2)),
+      presion: Number(simPresion.toFixed(2)),
+      caudal: Number(simCaudal.toFixed(2)),
+      temperatura: Number((simTemp + 1.2).toFixed(2)),
+      estadoExtractor: 1,
+      createdAt: new Date().toISOString(),
+    };
+
+    renderTelemetryDisplay(state.simulatedReading);
+  };
+
+  stepSimulation();
+  state.leakSimTimer = setInterval(stepSimulation, 700);
+}
+
+function stopLeakSimulation() {
+  if (state.leakSimTimer) {
+    clearInterval(state.leakSimTimer);
+    state.leakSimTimer = null;
+  }
+
+  state.isSimulatedLeak = false;
+  state.simulatedReading = null;
+
+  const btn = DOM.btnSimulateLeak();
+  if (btn) {
+    btn.textContent = 'Simular fuga';
+    btn.classList.remove('active');
+  }
+
+  // Restaurar inmediatamente los datos reales recibidos de Firebase o Local
+  updateStats();
 }
 
 
@@ -1079,6 +1397,9 @@ function stopAutoRefresh() {
 
 async function init() {
   try {
+    // Initialize Theme (Semana 4)
+    initTheme();
+
     // Initialize charts first (with empty data)
     initCharts();
 

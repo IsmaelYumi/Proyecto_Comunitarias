@@ -70,10 +70,12 @@ export const registrarDatos = async (req: Request, res: Response): Promise<void>
 
 export const obtenerRegistros = async (req: Request, res: Response): Promise<void> => {
   try {
-    const registros = await inputService.getRegistros();
+    const { registros, firebaseConnected, source } = await inputService.getRegistros();
 
     res.status(200).json({
       ok: true,
+      firebaseConnected,
+      source,
       total: registros.length,
       data: registros
     });

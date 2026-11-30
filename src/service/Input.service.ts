@@ -1,4 +1,4 @@
-import { db } from '../config/firebasebase.config';
+import { db, isFirebaseReady } from '../config/firebasebase.config';
 import { getMockRegistros, addMockRegistro } from '../mock/telemetry.mock';
 
 export interface RegistroInput {
@@ -9,11 +9,17 @@ export interface RegistroInput {
   estadoExtractor: number;
 }
 
+export interface RegistrosResult {
+  registros: any[];
+  firebaseConnected: boolean;
+  source: 'firebase' | 'mock';
+}
+
 export class InputService {
 
   async guardarRegistro(data: RegistroInput) {
     try {
-      if (!db) {
+      if (!isFirebaseReady || !db) {
         return addMockRegistro(data);
       }
 
@@ -40,7 +46,7 @@ export class InputService {
 
   async guardarNivel(nivel: number) {
     try {
-      if (!db) {
+      if (!isFirebaseReady || !db) {
         return { id: `mock-${Date.now()}`, nivel, createdAt: new Date() };
       }
 
@@ -60,7 +66,7 @@ export class InputService {
 
   async guardarPresion(presion: number) {
     try {
-      if (!db) {
+      if (!isFirebaseReady || !db) {
         return { id: `mock-${Date.now()}`, presion, createdAt: new Date() };
       }
 
@@ -78,22 +84,29 @@ export class InputService {
     }
   }
 
-  async getRegistros() {
-    try {
-      if (!db) {
-        return getMockRegistros();
-      }
+  async getRegistros(): Promise<RegistrosResult> {
+    if (!isFirebaseReady || !db) {
+      return {
+        registros: getMockRegistros(),
+        firebaseConnected: false,
+        source: 'mock',
+      };
+    }
 
+    try {
       const snapshot = await db.collection('Registros').orderBy('createdAt', 'desc').limit(10).get();
       if (snapshot.empty) {
-        return [];
+        return {
+          registros: [],
+          firebaseConnected: true,
+          source: 'firebase',
+        };
       }
 
-      return snapshot.docs.map(doc => {
+      const registros = snapshot.docs.map(doc => {
         const data = doc.data();
         const timestamp = data.createdAt;
 
-        // Convierte el Timestamp de Firestore a un string legible
         const fechaHora = timestamp?.toDate
           ? timestamp.toDate().toLocaleString('es-MX', {
             day: '2-digit',
@@ -117,9 +130,19 @@ export class InputService {
           fechaHora
         };
       });
+
+      return {
+        registros,
+        firebaseConnected: true,
+        source: 'firebase',
+      };
     } catch (error: any) {
-      // Fallback transparente a datos mock cuando no hay conexión a Firestore
-      return getMockRegistros();
+      // Fallback transparente a datos mock cuando falla la conexión a Firestore
+      return {
+        registros: getMockRegistros(),
+        firebaseConnected: false,
+        source: 'mock',
+      };
     }
   }
 }
